@@ -391,4 +391,43 @@ Source spec: запрос пользователя от 26.11.2026 — «сое�
 - [x] Task 70: Финальная проверка без публикации
   - Acceptance: `dotnet build -c Release`, `node --check loader/Web/js/app.js`, `git diff --check`, smoke-run лаунчера; бамп/тег/релиз/замена ассета не выполняются без отдельного подтверждения.
   - Verification: вывод команд и отсутствие новых тегов/релизов.
-  - Status: `dotnet build -c Release` в `loader` — 0 warnings/0 errors, обфускация сработала; сборка `AuthServer` — 0 errors, только 6 уже существующих предупреждений NU1902/NU1903 по пакетам; `node --check` обоих JS — OK; `git diff --check` в scoped-путях — чисто. Перед релизом исправлен шаг обфускации: восстановление `.orig.dll` перенесено перед компиляцией, иначе свежая DLL затиралась старой версией 1.0.18. По прямому подтверждению пользователя версия бампнута до `1.0.19`; артефакт `C:\Temp\opencode\obf-publish-1.0.19\FluxVisualsLoader.exe`, `72621073` байт, `sha256:3d6f4b385a9ba6f068fd39054e4f07d6555fa02927249da93e338d3246cd06c1`, `FileVersion=1.0.19.0`. Smoke-run этого exe: окно `FluxVisuals`, корректное закрытие, `exitCode=0`. Коммит `b4990b51`, тег `v1.0.19-loader`, ветка `master` запушены. Релиз создан: https://github.com/sours3s/FluxVisuals/releases/tag/v1.0.19-loader; ассет `https://github.com/sours3s/FluxVisuals/releases/download/v1.0.19-loader/FluxVisualsLoader.exe` скачан повторно — размер и SHA256 совпадают с локальным. `/api/mod/version` на текущем адресе пока отдаёт loader `1.0.18`: `ReleaseSyncService` подтянет `1.0.19` в течение своего 15-минутного интервала. CI PR `is-a-dev/register#63370`: `Tests`, `Template`, `Label` — success, `mergeable_state=clean`; PR всё ещё открыт и ожидает ревью, домен `fluxvisuals.is-a.dev` ещё не резолвится.
+  - Status: `dotnet build -c Release` в `loader` — 0 warnings/0 errors, обфускация сработала; сборка `AuthServer` — 0 errors, только 6 уже существующих предупреждений NU1902/NU1903 по пакетам; `node --check` обоих JS — OK; `git diff --check` в scoped-путях — чисто. Перед релизом исправлен шаг обфускации: восстановление `.orig.dll` перенесено перед компиляцией, иначе свежая DLL затиралась старой версией 1.0.18. По прямому подтверждению пользователя версия бампнута до `1.0.19`; артефакт `C:\Temp\opencode\obf-publish-1.0.19\FluxVisualsLoader.exe`, `72621073` байт, `sha256:3d6f4b385a9ba6f068fd39054e4f07d6555fa02927249da93e338d3246cd06c1`, `FileVersion=1.0.19.0`. Smoke-run этого exe: окно `FluxVisuals`, корректное закрытие, `exitCode=0`. Коммит `b4990b51`, тег `v1.0.19-loader`, ветка `master` запушены. Релиз создан: https://github.com/sours3s/FluxVisuals/releases/tag/v1.0.19-loader; ассет `https://github.com/sours3s/FluxVisuals/releases/download/v1.0.19-loader/FluxVisualsLoader.exe` скачан повторно — размер и SHA256 совпадают с локальным. повторная проверка `https://fluxvisuals.fvls.workers.dev/api/mod/version` подтвердила `loaderVersion=1.0.19` и прежний мод `1.1.6`. CI PR `is-a-dev/register#63370`: `Tests`, `Template`, `Label` — success, `mergeable=MERGEABLE`, `mergeStateStatus=BLOCKED`; PR всё ещё открыт, домен `fluxvisuals.is-a.dev` ещё не резолвится.
+
+### Phase 20: Визуальные правки мода без релиза
+
+Все правки этой фазы сделаны локальными коммитами поверх `673de3d4`; ветка `origin/master` не обновлялась, новый бамп/тег/релиз и замена ассета `v1.1.6` не выполнялись.
+
+- [x] Task 71: Стабилизация HUD при открытом чате
+  - Acceptance: один оверлей на кадр вместо накопления прорисовок, флаг сбрасывается в `FluxVisualsClient.onRender()`, двойной `AnimationSystem.tick()` убран, read/draw framebuffer bindings в `GlState` исправлены.
+  - Verification: `.\gradlew.bat compileJava --console=plain` — `BUILD SUCCESSFUL`; scoped `git diff --check` чистый.
+  - Files: `FluxVisualsClient.java`, `HudRenderBridge.java`, `GlState.java`.
+  - Status: локальный коммит `84ace418`, не запушен; визуальная проверка в клиенте ожидается.
+
+- [x] Task 72: Custom FOV не меняет руки и предмет в руке
+  - Acceptance: world-проекция использует выбранный FOV, а отдельная проекция рук получает ванильное значение; `Zoom`, Kill Effect FOV и Aspect Ratio сохраняются; подсказки обновлены.
+  - Verification: байткод 1.21.11 подтвердил отдельный `ProjectionMatrix3.set` для рук; `compileJava` — `BUILD SUCCESSFUL`.
+  - Files: `GameRendererMixin.java`, `TooltipRegistrar.java`, `TooltipManager.java`.
+  - Status: локальный коммит `360d113d`, не запушен; требуется визуальная проверка, что мир меняет FOV, а руки остаются ванильными.
+
+- [x] Task 73: ItemPhysics — предмет лежит боком на земле
+  - Acceptance: удалены дублирующий `translate(0, 0.47F, 0)` и поворот на `90°` в `ItemRendererPhysicsMixin`; остаётся подавление только вращения/pокачивания сущности и ванильный ground-трансформ модели.
+  - Verification: `compileJava` — `BUILD SUCCESSFUL`; `git diff --check` чистый.
+  - Files: `ItemEntityRendererPhysicsMixin.java`, `ItemRendererPhysicsMixin.java` (удалён), `ItemPhysics.java`, `fluxvisuals.mixins.json`.
+  - Status: локальный коммит `c0143fa7`, не запушен; визуальная проверка «лежит на земле» ожидается.
+
+- [x] Task 74: NoRender без `Block Overlay` и с рабочим общим рендером
+  - Acceptance: `Block Overlay` удалён из настроек и хуков; имена переключателей приведены к реальным (`Fire`, `Bad Effects`, `Rain`, `Warden Darkness`, `Armor Stands`); `getInstance()` null-safe через общий `isActive()`; удалены мёртвые туманные/block хуки и `worldRenderer.reload()` при любой смене настройки.
+  - Verification: `compileJava` — `BUILD SUCCESSFUL`; поиск по `Block Overlay`, `WaterFogModifierMixin`, `LavaFogModifierMixin`, `BlockRenderManagerMixin`, `NoRender.getInstance().enable` — 0 совпадений.
+  - Files: `NoRender.java`, `InGameOverlayRendererMixin.java`, `BlindnessEffectFogModifierMixin.java`, `DarknessEffectFogModifierMixin.java`, `LightmapTextureManagerMixin.java`, `WeatherRenderingMixin.java`, `ArmorStandEntityRendererMixin.java`, `fluxvisuals.mixins.json`, tooltips.
+  - Status: локальный коммит `de4766c6`, не запушен; визуальная проверка, что рендер мира/воды/блоков не ломается, ожидается.
+
+- [x] Task 75: Удаление `SmoothCamera`
+  - Acceptance: удалены модуль, регистрация в `Manager`, сглаживание камеры из `CameraMixin` и оба тултипа; камерные хуки Kill Effect (`EventRotation`, `CameraPositionEvent`, `CameraAccessor`) сохранены.
+  - Verification: `compileJava` и полный `.\gradlew.bat build --console=plain` — `BUILD SUCCESSFUL`; поиск `SmoothCamera`/`Smooth Camera` в `mod/src/main` — 0 совпадений.
+  - Files: `SmoothCamera.java` (удалён), `CameraMixin.java`, `Manager.java`, `TooltipRegistrar.java`, `TooltipManager.java`.
+  - Status: локальный коммит `fea92f6d`, не запушен.
+
+- [ ] Task 76: Визуальная проверка правок пользователем
+  - Acceptance: пользователь подтверждает HUD в чате, отдельный FOV рук, лежащий на земле предмет, отсутствие `Block Overlay` и корректный общий рендер после удаления SmoothCamera.
+  - Verification: ручной запуск через loader `v1.0.19`; новый бамп/тег/релиз или замена ассета — только после отдельного подтверждения.
+  - Status: ожидает пользователя; mod-коммиты остаются локальными.
