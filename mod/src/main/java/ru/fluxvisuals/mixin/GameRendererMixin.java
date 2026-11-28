@@ -44,6 +44,14 @@ public abstract class GameRendererMixin {
    @Unique
    private Vector3f prevCameraPos = new Vector3f();
 
+   /** FOV без кастомной подстановки — используется только для проекции рук. */
+   @Unique
+   private float handFov = Float.NaN;
+
+   /** Защита от рекурсии при вычислении ванильного FOV для рук. */
+   @Unique
+   private boolean computingHandFov;
+
    /** Донорский захват матриц камеры для Motion Blur. */
    @Inject(require = 0, method = "renderWorld", at = @At("HEAD"))
    private void fluxvisuals$motionBlurCapture(RenderTickCounter tickCounter, CallbackInfo ci) {
@@ -92,26 +100,43 @@ public abstract class GameRendererMixin {
    }
 
    /**
-    * Подменяем итоговый FOV до того, как он попадёт в проекцию мира и рук.
+    * Подменяем FOV только для проекции мира. Vanilla-значение отдельно запоминается
+    * и отдаётся рукам, чтобы Custom FOV не менял их размер и положение.
     * Возврат на HEAD отсекает ванильный множитель от эффекта скорости,
     * поэтому Custom FOV сохраняет выбранное значение даже при Speed 5.
     */
    @Inject(method = "getFov(Lnet/minecraft/client/render/Camera;FZ)F", at = @At("HEAD"), cancellable = true)
    private void fluxvisuals$customFov(Camera camera, float tickDelta, boolean changingFov,
          CallbackInfoReturnable<Float> cir) {
+      if (computingHandFov) {
+         return;
+      }
       MinecraftClient client = MinecraftClient.getInstance();
       if (client == null || client.world == null || client.player == null) {
+         handFov = Float.NaN;
          return;
       }
       float custom = CustomFov.getCustomFov();
-      if (!Float.isNaN(custom)) {
-         cir.setReturnValue(custom);
+      if (Float.isNaN(custom)) {
+         handFov = Float.NaN;
+         return;
       }
+      // Получаем ванильный FOV тем же вызовом, но с отключёнными нашими модификаторами.
+      computingHandFov = true;
+      try {
+         handFov = this.getFov(camera, tickDelta, changingFov);
+      } finally {
+         computingHandFov = false;
+      }
+      cir.setReturnValue(custom);
    }
 
-   /** Кратковременный зум Kill Effect и удерживаемый Zoom применяются к итоговому FOV. */
+   /** Кратковременный зум Kill Effect и удерживаемый Zoom применяются к FOV мира. */
    @ModifyReturnValue(method = "getFov(Lnet/minecraft/client/render/Camera;FZ)F", at = @At("RETURN"))
    private float fluxvisuals$cameraFov(float original) {
+      if (computingHandFov) {
+         return original;
+      }
       float fov = original;
       float scale = KillEffectCameraState.fovScale();
       if (scale != 1.0F) {
@@ -156,7 +181,7 @@ public abstract class GameRendererMixin {
             fovDegrees * ((float) Math.PI / 180.0F), aspect, 0.05F, this.getFarPlaneDistance()));
    }
 
-   /** Руки/предметы используют отдельную проекцию — корректируем и её. */
+   /** Руки/предметы используют отдельную проекцию — отдаём им ванильный FOV и Aspect Ratio. */
    @WrapOperation(
          method = "renderWorld",
          at = @At(value = "INVOKE",
@@ -164,6 +189,9 @@ public abstract class GameRendererMixin {
    )
    private GpuBufferSlice fluxvisuals$aspectRatioHands(ProjectionMatrix3 instance, int width, int height,
          float fov, Operation<GpuBufferSlice> original) {
+      if (Float.isFinite(handFov)) {
+         fov = handFov;
+      }
       float target = AspectRation.getTargetAspect();
       if (target > 0.0F && height > 0) {
          width = Math.max(1, Math.round(height * target));
