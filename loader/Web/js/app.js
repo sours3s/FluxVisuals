@@ -22,6 +22,9 @@
     modpacks: [],
     modpackIds: new Set(),
     fileFilter: '',
+    fileQuery: '',
+    loaderVersions: [],
+    loaderMin: '0.17.3',
     shop: {
       source: 'modrinth', type: 'mod', category: '', loader: 'fabric', sort: 'downloads',
       items: [], offset: 0, total: 0, seq: 0, busy: false, catsLoaded: false,
@@ -216,6 +219,11 @@
         showLogin();
         break;
       }
+      case 'loaderVersions':
+        state.loaderVersions = msg.versions || [];
+        state.loaderMin = msg.min || '0.17.3';
+        renderSettings(state.config);
+        break;
       case 'mods':
       case 'files':
         state.mods = msg.files || msg.mods || [];
@@ -397,14 +405,22 @@
   function renderFiles(files) {
     const grid = $('#modsGrid');
     const filter = state.fileFilter || '';
-    const list = filter === 'modpack'
+    let list = filter === 'modpack'
       ? state.modpacks
       : (filter ? (files || []).filter((f) => f.type === filter) : (files || []));
 
+    const query = (state.fileQuery || '').trim().toLowerCase();
+    if (query) {
+      list = (list || []).filter((m) => [m.title, m.name, m.description, m.type, m.fileName]
+        .some((value) => String(value || '').toLowerCase().includes(query)));
+    }
+
     if (!list || !list.length) {
-      grid.innerHTML = `<div class="shop-empty">${filter === 'modpack'
-        ? 'Модпаков пока нет — установите их в мастерской.'
-        : filter ? 'В этой категории пусто.' : 'Файлов пока нет — добавьте или установите из мастерской.'}</div>`;
+      grid.innerHTML = `<div class="shop-empty">${query
+        ? `По запросу «${esc(state.fileQuery.trim())}» ничего не найдено.`
+        : filter === 'modpack'
+          ? 'Модпаков пока нет — установите их в мастерской.'
+          : filter ? 'В этой категории пусто.' : 'Файлов пока нет — добавьте или установите из мастерской.'}</div>`;
       return;
     }
 
@@ -482,6 +498,10 @@
     });
   }
   bindFileCats();
+  $('#fileQuery').addEventListener('input', (e) => {
+    state.fileQuery = e.target.value || '';
+    renderFiles(state.mods);
+  });
   $('#btnAddMod').textContent = ADD_LABELS[state.fileFilter || 'mod'] || 'Добавить файл';
 
   // Диалог «архив или папка» рисуется внутри лаунчера, отдельным WPF-окном больше не пользуемся.
@@ -985,6 +1005,17 @@
   }
 
   // ---------- Настройки ----------
+  function compareVersions(a, b) {
+    const parse = (v) => String(v || '').split('+')[0].split('.').map((p) => parseInt(p, 10) || 0);
+    const left = parse(a);
+    const right = parse(b);
+    for (let i = 0; i < Math.max(left.length, right.length); i++) {
+      const diff = (left[i] || 0) - (right[i] || 0);
+      if (diff !== 0) return diff > 0 ? 1 : -1;
+    }
+    return 0;
+  }
+
   function renderSettings(cfg) {
     if (!cfg) return;
     const accountVal = $('#setAccountNameVal');
@@ -996,6 +1027,42 @@
     $('#setRamVal').textContent = ram + ' МБ';
     $('#setGameDirPath').textContent = cfg.gameDir ?? '';
     $('#setJavaPath').textContent = cfg.javaPath || 'Автоопределение';
+
+    const loaderSel = $('#setLoaderVersion');
+    if (loaderSel) {
+      const current = cfg.fabricLoaderVersion || '0.19.3';
+      const versions = state.loaderVersions || [];
+      const values = versions.map((v) => v.version);
+      if (current !== 'auto' && !values.includes(current)) values.unshift(current);
+
+      const addOption = (value, label, disabled) => {
+        const option = document.createElement('option');
+        option.value = value;
+        option.textContent = label;
+        option.disabled = !!disabled;
+        loaderSel.appendChild(option);
+      };
+      loaderSel.innerHTML = '';
+      addOption('auto', 'Авто (последняя стабильная)', false);
+      values.forEach((v) => {
+        const info = versions.find((item) => item.version === v);
+        const label = info
+          ? `${v}${info.stable ? ' · stable' : ''}${info.supported ? '' : ' — несовместимо'}`
+          : v;
+        addOption(v, label, info && !info.supported);
+      });
+      loaderSel.value = current;
+
+      const min = state.loaderMin || '0.17.3';
+      const supported = current === 'auto' || compareVersions(current, min) >= 0;
+      const hint = $('#loaderHint');
+      if (hint) {
+        hint.textContent = supported
+          ? `Минимальная версия: ${min}. Несовместимость будет показана до запуска.`
+          : `Fabric Loader ${current} несовместим с FluxVisuals 1.1.6 — требуется ${min} или новее.`;
+        hint.style.color = supported ? '' : '#ff8b8b';
+      }
+    }
   }
 
   function collectConfig() {
@@ -1006,6 +1073,7 @@
     cfg.accentSecond = toArgbInt(cfg.accentSecond, 0xec4899);
     cfg.ramMb = parseInt($('#setRam').value) || 4096;
     cfg.version = state.config?.version || '1.21.11';
+    cfg.fabricLoaderVersion = ($('#setLoaderVersion')?.value || '0.19.3');
     cfg.modules = cfg.modules || {};
     return cfg;
   }
@@ -1017,6 +1085,7 @@
     $('#setRamVal').textContent = $('#setRam').value + ' МБ';
   });
   $('#setRam').addEventListener('change', saveSettings);
+  $('#setLoaderVersion').addEventListener('change', saveSettings);
 
   function saveSettings() {
     state.config = collectConfig();
@@ -1061,6 +1130,7 @@
   // ---------- Старт ----------
   renderDownloads();
   send({ cmd: 'getState' });
+  send({ cmd: 'loaderVersions' });
   send({ cmd: 'checkAuth' });
   setTimeout(() => { search(); }, 600);
 })();

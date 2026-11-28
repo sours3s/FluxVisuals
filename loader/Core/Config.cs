@@ -15,6 +15,8 @@ public class AppConfig
     [JsonPropertyName("accessExpiresAt")] public DateTime? AccessExpiresAt { get; set; }
     [JsonPropertyName("ramMb")] public int RamMb { get; set; } = 4096;
     [JsonPropertyName("version")] public string Version { get; set; } = "1.21.11";
+    /// <summary>Версия Fabric Loader: конкретная версия или "auto" для последней стабильной.</summary>
+    [JsonPropertyName("fabricLoaderVersion")] public string FabricLoaderVersion { get; set; } = FabricLoaderService.FallbackVersion;
     [JsonPropertyName("gameDir")] public string GameDir { get; set; } = @"C:\FluxVisuals\game";
     [JsonPropertyName("javaPath")] public string JavaPath { get; set; } = "";
     [JsonPropertyName("curseforgeKey")] public string CurseforgeKey { get; set; } = Defaults.CurseforgeApiKey;
@@ -113,11 +115,13 @@ public class AppConfig
                     gc.Uid = cfg.Uid;
                     gc.AccessExpiresAt = cfg.AccessExpiresAt;
                     if (string.IsNullOrWhiteSpace(gc.CurseforgeKey)) gc.CurseforgeKey = Defaults.CurseforgeApiKey;
+                    if (string.IsNullOrWhiteSpace(gc.FabricLoaderVersion)) gc.FabricLoaderVersion = FabricLoaderService.FallbackVersion;
                     return gc;
                 }
             }
         }
         catch { }
+        if (string.IsNullOrWhiteSpace(cfg.FabricLoaderVersion)) cfg.FabricLoaderVersion = FabricLoaderService.FallbackVersion;
         return cfg;
     }
 

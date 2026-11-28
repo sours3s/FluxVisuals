@@ -33,6 +33,9 @@ public class GameSession
         string gameDir = _cfg.GameDir;
         if (string.IsNullOrWhiteSpace(gameDir)) throw new Exception("Не указана папка игры.");
         LauncherLog.Info($"=== Запуск: ник={_cfg.Username} версия={_cfg.Version} ram={_cfg.RamMb} gameDir={gameDir} ===");
+        // Явная проверка вместо тихого краша: манифест мода требует строго Minecraft 1.21.11.
+        if (!string.Equals(_cfg.Version, "1.21.11", StringComparison.OrdinalIgnoreCase))
+            throw new Exception($"FluxVisuals 1.1.6 рассчитан на Minecraft 1.21.11, а выбрано {_cfg.Version}. Измените версию в настройках лаунчера.");
         Directory.CreateDirectory(gameDir);
 
         // ---- Java ----
@@ -130,36 +133,28 @@ public class GameSession
         await DownloadAssetsAsync(indexPath, assetsDir, ct);
 
         // ---- Fabric ----
-        _progress("fabric", 68, "Fabric Loader...");
-        const string loaderVersion = "0.19.3";
-        string fabLoaderPath = Path.Combine(libsDir, $"net/fabricmc/fabric-loader/{loaderVersion}/fabric-loader-{loaderVersion}.jar");
-        if (!Downloader.FileValid(fabLoaderPath))
-            await Downloader.DownloadAsync($"https://maven.fabricmc.net/net/fabricmc/fabric-loader/{loaderVersion}/fabric-loader-{loaderVersion}.jar", fabLoaderPath, null, ct);
-        classpath.Add(fabLoaderPath);
-
-        string intermediaryPath = Path.Combine(libsDir, $"net/fabricmc/intermediary/{_cfg.Version}/intermediary-{_cfg.Version}.jar");
-        if (!Downloader.FileValid(intermediaryPath))
-            await Downloader.DownloadAsync($"https://maven.fabricmc.net/net/fabricmc/intermediary/{_cfg.Version}/intermediary-{_cfg.Version}.jar", intermediaryPath, null, ct);
-        classpath.Add(intermediaryPath);
-
-        // зависимости fabric-loader (ASM + sponge-mixin), см. fabric-installer.json
-        string[] loaderDeps =
+        // Версия выбирается в UI; зависимости берём из метаданных Fabric, чтобы
+        // старые и новые загрузчики получали совместимые ASM и sponge-mixin.
+        var loader = await FabricLoaderService.ResolveAsync(_cfg.Version, _cfg.FabricLoaderVersion, ct);
+        LauncherLog.Info($"Fabric Loader: {loader.Version} (запрошено: {_cfg.FabricLoaderVersion})");
+        _progress("fabric", 68, "Fabric Loader " + loader.Version + "...");
+        foreach (var lib in loader.Libraries)
         {
-            "org.ow2.asm:asm:9.10.1",
-            "org.ow2.asm:asm-analysis:9.10.1",
-            "org.ow2.asm:asm-commons:9.10.1",
-            "org.ow2.asm:asm-tree:9.10.1",
-            "org.ow2.asm:asm-util:9.10.1",
-            "net.fabricmc:sponge-mixin:0.17.3+mixin.0.8.7",
-        };
-        foreach (string dep in loaderDeps)
-        {
-            string rel = VersionResolver.MavenToPath(dep);
+            string rel = VersionResolver.MavenToPath(lib.Name);
             string dest = Path.Combine(libsDir, rel);
             if (!Downloader.FileValid(dest))
-                await Downloader.DownloadAsync("https://maven.fabricmc.net/" + rel, dest, null, ct);
+            {
+                string libUrl = lib.Url.EndsWith('/') ? lib.Url + rel : lib.Url + "/" + rel;
+                await Downloader.DownloadAsync(libUrl, dest, null, ct);
+            }
             classpath.Add(dest);
         }
+
+        string intermediaryVersion = string.IsNullOrWhiteSpace(loader.IntermediaryVersion) ? _cfg.Version : loader.IntermediaryVersion;
+        string intermediaryPath = Path.Combine(libsDir, $"net/fabricmc/intermediary/{intermediaryVersion}/intermediary-{intermediaryVersion}.jar");
+        if (!Downloader.FileValid(intermediaryPath))
+            await Downloader.DownloadAsync($"https://maven.fabricmc.net/net/fabricmc/intermediary/{intermediaryVersion}/intermediary-{intermediaryVersion}.jar", intermediaryPath, null, ct);
+        classpath.Add(intermediaryPath);
 
         _progress("fabric", 74, "Fabric API...");
         const string apiVersion = "0.141.6+1.21.11";

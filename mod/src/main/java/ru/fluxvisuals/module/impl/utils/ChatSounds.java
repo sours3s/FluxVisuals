@@ -35,9 +35,10 @@ public class ChatSounds extends Module {
 
    /** Хук вызывается из ChatHudMixin после очистки заголовков. */
    public static void onChatMessage(Text message) {
-      ChatSounds instance = FluxVisualsClient.get.manager != null
-         ? FluxVisualsClient.get.manager.get(ChatSounds.class)
-         : null;
+      if (message == null || FluxVisualsClient.get == null || FluxVisualsClient.get.manager == null) {
+         return;
+      }
+      ChatSounds instance = FluxVisualsClient.get.manager.get(ChatSounds.class);
       if (instance == null || !instance.enable) return;
 
       if (instance.mc.player == null) return;

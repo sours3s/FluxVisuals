@@ -219,7 +219,7 @@ public class Module extends Config {
    }
 
    public void setEnable(boolean enable) {
-      this.enable = !enable;
+      this.enable = enable;
       if (enable) {
          this.onEnable();
       } else {

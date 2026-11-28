@@ -21,8 +21,13 @@ public abstract class MaceHelperDrawContextMixin {
    @Shadow
    public abstract void fill(int x1, int y1, int x2, int y2, int color);
 
-   @Inject(method = "drawItem(Lnet/minecraft/entity/LivingEntity;Lnet/minecraft/item/ItemStack;III)V", at = @At("HEAD"))
-   private void fluxvisuals$maceItemHighlight(LivingEntity entity, ItemStack stack, int x, int y, int size, CallbackInfo ci) {
+   @Inject(
+      method = "drawItem(Lnet/minecraft/entity/LivingEntity;Lnet/minecraft/item/ItemStack;III)V",
+      at = @At("HEAD")
+   )
+   private void fluxvisuals$maceItemHighlight(
+      LivingEntity entity, ItemStack stack, int x, int y, int size, CallbackInfo ci
+   ) {
       MaceHelper maceHelper = FluxVisualsClient.get != null && FluxVisualsClient.get.manager != null
          ? FluxVisualsClient.get.manager.get(MaceHelper.class)
          : null;

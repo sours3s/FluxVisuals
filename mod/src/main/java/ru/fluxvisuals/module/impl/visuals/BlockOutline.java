@@ -18,6 +18,7 @@ import net.minecraft.util.math.Box;
 import net.minecraft.util.math.Vec3d;
 import net.minecraft.util.shape.VoxelShape;
 import org.joml.Matrix4f;
+import ru.fluxvisuals.client.FluxVisualsClient;
 import ru.fluxvisuals.event.EventInit;
 import ru.fluxvisuals.event.render.WorldRenderEvent;
 import ru.fluxvisuals.module.api.Category;
@@ -35,8 +36,6 @@ import ru.fluxvisuals.util.render.BlockOutlineShaderUtil;
 @IModule(name = "Block Outline", description = "Обводка блоков", category = Category.Visuals, bind = -1)
 @Environment(EnvType.CLIENT)
 public class BlockOutline extends Module {
-   private static BlockOutline instance;
-
    private final ModeSetting mode = new ModeSetting("Режим", "Обычный", "Обычный", "Шейдер");
    private final ModeSetting shader = new ModeSetting(
          "Шейдер",
@@ -105,15 +104,12 @@ public class BlockOutline extends Module {
             this.useGradient,
             this.color2
       );
-      instance = this;
-   }
-
-   public static BlockOutline getInstance() {
-      return instance;
    }
 
    public static boolean shouldHideVanillaOutline() {
-      BlockOutline module = getInstance();
+      BlockOutline module = FluxVisualsClient.get != null && FluxVisualsClient.get.manager != null
+         ? FluxVisualsClient.get.manager.get(BlockOutline.class)
+         : null;
       return module != null && module.enable;
    }
 

@@ -9,6 +9,8 @@ import net.fabricmc.api.EnvType;
 import net.fabricmc.api.Environment;
 import ru.fluxvisuals.client.FluxVisualsClient;
 import ru.fluxvisuals.module.api.Module;
+import ru.fluxvisuals.module.impl.visuals.Ambient;
+import ru.fluxvisuals.module.impl.visuals.ESP;
 import ru.fluxvisuals.ui.draggable.DraggableManager;
 
 @Environment(EnvType.CLIENT)
@@ -72,6 +74,8 @@ public final class Config implements ConfigUpdater {
       System.out.println("[Config] Loading config: " + this.name);
       if (object.has("Features")) {
          JsonObject modulesObject = object.getAsJsonObject("Features");
+         migrateNameTagsIntoEsp(modulesObject);
+         migrateShaderFogIntoAmbient(modulesObject);
          int enabledCount = 0;
 
          for (Module module : FluxVisualsClient.get.manager.module) {
@@ -124,6 +128,83 @@ public final class Config implements ConfigUpdater {
          }
          DraggableManager.getInstance().loadScales(scales);
          System.out.println("[Config] Loaded " + scales.size() + " draggable scales");
+      }
+   }
+
+   /**
+    * NameTags больше не отдельный модуль: его functionality lives in ESP.
+    * Из старого раздела переносим только то, что имеет смысл в новой модели.
+    */
+   private static void migrateNameTagsIntoEsp(JsonObject modulesObject) {
+      if (modulesObject == null || !modulesObject.has("NameTags")) {
+         return;
+      }
+      JsonObject legacy = modulesObject.getAsJsonObject("NameTags");
+      modulesObject.remove("NameTags");
+      if (legacy == null) {
+         return;
+      }
+      JsonObject esp = modulesObject.has(ESP.class.getSimpleName())
+            ? modulesObject.getAsJsonObject(ESP.class.getSimpleName())
+            : new JsonObject();
+      if (!esp.has("enable") && legacy.has("enable")) {
+         esp.add("enable", legacy.get("enable"));
+      }
+      JsonObject settings = esp.has("Settings") && esp.get("Settings").isJsonObject()
+            ? esp.getAsJsonObject("Settings")
+            : new JsonObject();
+      if (!settings.has("Ванильные неймтеги") && legacy.has("Ванильные неймтеги")) {
+         settings.add("Ванильные неймтеги", legacy.get("Ванильные неймтеги"));
+      }
+      esp.add("Settings", settings);
+      modulesObject.add(ESP.class.getSimpleName(), esp);
+   }
+
+   /**
+    * Shader Fog больше не отдельный модуль: его шейдеры и настройки живут в Ambient.
+    */
+   private static void migrateShaderFogIntoAmbient(JsonObject modulesObject) {
+      if (modulesObject == null || !modulesObject.has("Shader Fog")) {
+         return;
+      }
+      JsonObject legacy = modulesObject.getAsJsonObject("Shader Fog");
+      modulesObject.remove("Shader Fog");
+      if (legacy == null) {
+         return;
+      }
+
+      JsonObject ambient = modulesObject.has(Ambient.class.getSimpleName())
+            ? modulesObject.getAsJsonObject(Ambient.class.getSimpleName())
+            : new JsonObject();
+      JsonObject settings = ambient.has("Settings") && ambient.get("Settings").isJsonObject()
+            ? ambient.getAsJsonObject("Settings")
+            : new JsonObject();
+
+      boolean legacyEnabled = legacy.has("enable") && legacy.get("enable").getAsBoolean();
+      if (!ambient.has("enable") && legacyEnabled) {
+         ambient.add("enable", legacy.get("enable"));
+      }
+
+      if (legacy.has("Settings") && legacy.get("Settings").isJsonObject()) {
+         JsonObject legacySettings = legacy.getAsJsonObject("Settings");
+         if (legacyEnabled && legacySettings.has("Mode")) {
+            settings.addProperty("Sky mode", "Shader");
+            settings.addProperty("Sky shader", Ambient.shaderFogShaderForMode(legacySettings.get("Mode").getAsString()));
+         }
+         copySetting(legacySettings, settings, "Speed", "Fog speed");
+         copySetting(legacySettings, settings, "Scale", "Fog scale");
+         copySetting(legacySettings, settings, "Intensity", "Fog intensity");
+         copySetting(legacySettings, settings, "Alpha", "Fog alpha");
+         copySetting(legacySettings, settings, "Color", "Fog tint");
+      }
+
+      ambient.add("Settings", settings);
+      modulesObject.add(Ambient.class.getSimpleName(), ambient);
+   }
+
+   private static void copySetting(JsonObject from, JsonObject to, String legacyKey, String newKey) {
+      if (from.has(legacyKey) && !to.has(newKey)) {
+         to.add(newKey, from.get(legacyKey));
       }
    }
 }

@@ -10,6 +10,7 @@ import net.minecraft.util.math.Vec3d;
 import org.joml.Matrix4f;
 import ru.fluxvisuals.module.api.Theme;
 import ru.fluxvisuals.util.render.postfx.KillEffectScanPass;
+import ru.fluxvisuals.util.render.utils.FramebufferUtils;
 import ru.fluxvisuals.util.render.world.WorldRenderer;
 
 /**
@@ -61,6 +62,8 @@ public final class KillEffectScanRenderer {
          return;
       }
       long now = System.currentTimeMillis();
+      int depthTexture = FramebufferUtils.getDepthTextureId(framebuffer);
+      int colorTexture = FramebufferUtils.getColorTextureId(framebuffer);
       for (Wave wave : WAVES) {
          long elapsed = now - wave.startedAt;
          if (elapsed >= wave.durationMs) {
@@ -73,7 +76,7 @@ public final class KillEffectScanRenderer {
          int accent = wave.color;
          KillEffectScanPass.render(framebuffer, positionMatrix, projectionMatrix, camera, wave.pos,
                radius, width, lighten(accent, 0.45F), darken(accent, 0.18F), darken(accent, 0.35F),
-               lerpColor(accent, 0xFFFFFFFF, 0.28F), progress, flick);
+               lerpColor(accent, 0xFFFFFFFF, 0.28F), progress, flick, depthTexture, colorTexture);
       }
    }
 

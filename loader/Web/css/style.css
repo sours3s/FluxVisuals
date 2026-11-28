@@ -257,6 +257,8 @@ body {
 .button.small { padding: 8px 12px; font-size: 12px; }
 
 /* ---------- Мои файлы ---------- */
+.file-topline { display: flex; align-items: center; gap: 10px; margin-bottom: 14px; }
+.file-topline .search-field { max-width: 380px; }
 .chips { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 18px; }
 .chip { padding: 9px 16px; border-radius: 999px; border: 1px solid rgba(255,255,255,.12); background: rgba(255,255,255,.05);
   color: var(--muted); font-family: var(--font); font-size: 13px; font-weight: 650; cursor: pointer; white-space: nowrap;
@@ -397,6 +399,7 @@ body {
 .setting-row input[type=text] { width: 180px; padding: 9px 11px; border-radius: 9px; background: rgba(255,255,255,.05);
   border: 1px solid rgba(255,255,255,.12); color: var(--text); outline: none; font-family: var(--font); font-size: 13px; }
 .setting-row input[type=text]:focus { border-color: rgba(var(--accent-rgb), .6); box-shadow: 0 0 0 3px rgba(var(--accent-rgb), .1); }
+.setting-row select.select { width: 200px; flex: 0 0 200px; }
 .setting-row input[type=color] { width: 48px; height: 30px; padding: 2px; border: 1px solid rgba(255,255,255,.12); border-radius: 9px; background: none; cursor: pointer; }
 input[type=range] { width: 100%; margin: 18px 0 4px; -webkit-appearance: none; height: 6px; border-radius: 4px;
   background: linear-gradient(90deg, var(--accent), #6fb8ff); outline: none; }

@@ -10,15 +10,12 @@ import net.minecraft.client.option.CloudRenderMode;
 import net.minecraft.client.render.Camera;
 import net.minecraft.client.render.FrameGraphBuilder;
 import net.minecraft.client.render.FramePass;
-import net.minecraft.client.render.LightmapTextureManager;
 import net.minecraft.client.util.math.MatrixStack;
 import net.minecraft.client.render.GameRenderer;
 import net.minecraft.client.render.WorldRenderer;
 import net.minecraft.client.render.RenderTickCounter;
 import net.minecraft.client.util.memory.ObjectAllocator;
-import net.minecraft.util.math.BlockPos;
 import net.minecraft.util.math.Vec3d;
-import net.minecraft.world.BlockRenderView;
 import org.joml.Matrix4f;
 import org.joml.Vector4f;
 import org.spongepowered.asm.mixin.Final;
@@ -33,9 +30,7 @@ import ru.fluxvisuals.client.FluxVisualsClient;
 import ru.fluxvisuals.event.EventManager;
 import ru.fluxvisuals.event.render.EventRender3D;
 import ru.fluxvisuals.event.render.WorldRenderEvent;
-import ru.fluxvisuals.module.impl.visuals.DynamicLights;
-import ru.fluxvisuals.module.impl.visuals.MotionBlur;
-import ru.fluxvisuals.module.impl.visuals.ShaderFog;
+import ru.fluxvisuals.module.impl.visuals.Ambient;
 import ru.fluxvisuals.module.impl.visuals.killeffect.KillEffectScanRenderer;
 import ru.fluxvisuals.util.render.backends.gl.GlState;
 import ru.fluxvisuals.util.render.capture.EntityFramebufferCaptureManager;
@@ -58,7 +53,6 @@ public class WorldRendererMixin {
          Vector4f fogColor,
          boolean shouldRenderSky,
          CallbackInfo ci) {
-      MotionBlur.captureFrame(allocator, positionMatrix, projectionMatrix, camera);
       EntityFramebufferCaptureManager.getInstance().beginFrame((WorldRenderer) (Object) this, tickCounter, camera);
    }
 
@@ -81,7 +75,6 @@ public class WorldRendererMixin {
       EventManager.call(new EventRender3D(stack, tickCounter.getTickProgress(true)));
       EntityFramebufferCaptureManager.getInstance().endFrame();
       MinecraftClient client = MinecraftClient.getInstance();
-      MotionBlur.renderWorld(client != null ? client.getFramebuffer() : null, allocator);
       if (client != null) {
          GameRenderer gameRenderer = client.gameRenderer;
          if (gameRenderer != null && camera != null) {
@@ -112,74 +105,40 @@ public class WorldRendererMixin {
       }
    }
 
-   @Inject(
-      method = {"getLightmapCoordinates(Lnet/minecraft/world/BlockRenderView;Lnet/minecraft/util/math/BlockPos;)I"},
-      at = {@At("RETURN")}
-   )
-   private static void addDynamicLight2(BlockRenderView world, BlockPos pos, CallbackInfoReturnable<Integer> cir) {
-      addDynamicLightBoost(cir, pos);
-   }
-
-   @Inject(
-      method = {"getLightmapCoordinates(Lnet/minecraft/client/render/WorldRenderer$BrightnessGetter;Lnet/minecraft/world/BlockRenderView;Lnet/minecraft/block/BlockState;Lnet/minecraft/util/math/BlockPos;)I"},
-      at = {@At("RETURN")}
-   )
-   private static void addDynamicLight(
-      WorldRenderer.BrightnessGetter getter, BlockRenderView world, net.minecraft.block.BlockState state,
-      BlockPos pos, CallbackInfoReturnable<Integer> cir
-   ) {
-      addDynamicLightBoost(cir, pos);
-   }
-
    @Unique
-   private static void addDynamicLightBoost(CallbackInfoReturnable<Integer> cir, BlockPos pos) {
-      if (cir.getReturnValueI() == 0) {
-         return;
-      }
-      if (FluxVisualsClient.get == null || FluxVisualsClient.get.manager == null) {
-         return;
-      }
-      DynamicLights dl = FluxVisualsClient.get.manager.get(DynamicLights.class);
-      if (dl == null || !dl.enable) {
-         return;
-      }
-      int boost = dl.getBlockLightBoost(pos);
-      if (boost <= 0) {
-         return;
-      }
-      int packed = cir.getReturnValueI();
-      int sky = LightmapTextureManager.getSkyLightCoordinates(packed);
-      int block = Math.min(15, LightmapTextureManager.getBlockLightCoordinates(packed) + boost);
-      cir.setReturnValue(LightmapTextureManager.pack(sky, block));
-   }
-
-   @Unique
-   private static ShaderFog getShaderFog() {
+   private static Ambient getAmbient() {
       if (FluxVisualsClient.get == null || FluxVisualsClient.get.manager == null) {
          return null;
       }
-      return FluxVisualsClient.get.manager.get(ShaderFog.class);
+      return FluxVisualsClient.get.manager.get(Ambient.class);
+   }
+
+   @Unique
+   private void fluxvisuals$renderAmbientSky(FrameGraphBuilder frameGraphBuilder, GpuBufferSlice fogBuffer,
+                                             String passName, Ambient ambient) {
+      FramePass framePass = frameGraphBuilder.createPass(passName);
+      this.framebufferSet.mainFramebuffer = framePass.transfer(this.framebufferSet.mainFramebuffer);
+      framePass.setRenderer(() -> {
+         RenderSystem.setShaderFog(fogBuffer);
+         ambient.renderShader();
+      });
    }
 
    @Inject(method = "renderSky", at = @At("HEAD"), cancellable = true)
    private void fluxvisuals$onRenderSky(FrameGraphBuilder frameGraphBuilder, Camera camera, GpuBufferSlice fogBuffer, CallbackInfo ci) {
-      ShaderFog fog = getShaderFog();
-      if (fog == null || !fog.enable) {
+      Ambient ambient = getAmbient();
+      if (ambient == null || !ambient.isShaderMode()) {
          return;
       }
-      FramePass framePass = frameGraphBuilder.createPass("shader_fog_sky");
-      this.framebufferSet.mainFramebuffer = framePass.transfer(this.framebufferSet.mainFramebuffer);
-      framePass.setRenderer(() -> {
-         RenderSystem.setShaderFog(fogBuffer);
-         fog.renderShader();
-      });
+      String passName = ambient.shaderFogSelected() ? "ambient_shader_fog_sky" : "ambient_sky";
+      fluxvisuals$renderAmbientSky(frameGraphBuilder, fogBuffer, passName, ambient);
       ci.cancel();
    }
 
    @Inject(method = "renderClouds", at = @At("HEAD"), cancellable = true)
    private void fluxvisuals$onRenderClouds(FrameGraphBuilder frameGraphBuilder, CloudRenderMode mode, Vec3d cameraPos, long l, float f, int i, float g, CallbackInfo ci) {
-      ShaderFog fog = getShaderFog();
-      if (fog != null && fog.enable) {
+      Ambient ambient = getAmbient();
+      if (ambient != null && ambient.isShaderMode()) {
          ci.cancel();
       }
    }

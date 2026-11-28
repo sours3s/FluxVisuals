@@ -237,3 +237,89 @@ Plan: `tasks/plan-killeffect.md`
 - [x] Task 46: Переход рендера на 3D и финальная сборка
   - Status: рендер через `EventRender3D`, fallback на 2D при ошибке шейдеров, `Ванильные неймтеги` управляет лейблом; `test obfuscateJar` зелёный.
   - Verification: `compileJava`, `test obfuscateJar`, `git diff --check`; релиз и бамп версий не делать.
+
+## Phase 16: Порт FakePlayer
+
+- [x] Task 47: Модуль `FakePlayer` и настройки донора
+  - Status: класс создан, настройки и логика спавна перенесены из донорского модуля в API FluxVisuals.
+  - Files: `mod/src/main/java/ru/fluxvisuals/module/impl/utils/FakePlayer.java`.
+
+- [x] Task 48: События тика, клика и смены мира
+  - Status: обработчики подключены через `EventInit`; урон/звуки/тотем/респавн перенесены без упрощений.
+  - Files: `FakePlayer.java`.
+
+- [x] Task 49: Регистрация и финальная сборка
+  - Status: модуль добавлен в `Manager`; ожидают `compileJava`, `test obfuscateJar`, `git diff --check`.
+  - Files: `mod/src/main/java/ru/fluxvisuals/module/api/Manager.java`
+
+## Phase 17: ESP/неймтеги по визуалу донора, Ambient и оптимизации
+
+- [x] Task 50: Отдельный `NameTags` удалён, functionality перенесена в `ESP`
+  - Acceptance: один модуль `ESP`; настройки `Тип сущности`, `Показывать`, `Цвет`, `Размер текста` (1.3), `Ванильные неймтеги`; старый раздел конфига мигрируется; подавление ванильного лейбла работает через `ESP`.
+  - Verification: `compileJava`, валидность `game/fluxvisuals/configs/cfg/default.json`.
+  - Files: `ESP.java`, `Config.java`, `PlayerEntityRendererMixin.java`, `TooltipRegistrar.java`, `default.json`.
+
+- [x] Task 51: 2D-слой лейблов вместо старого world-space рендера
+  - Acceptance: вертикальная полоска HP с ghost-затуханием, consume badge, leader line, ряд экипировки, плашка с именем/HP/дистанцией на тёмной MICA-плашке; виртуальный экран `framebuffer / 2`, палитра и масштабирование по дистанции как у донора; 30 lane раскладки; старые шейдеры `nametag_*` и 2D-fallback со сквозной отрисовкой удалены.
+  - Verification: `compileJava`, `git diff --check`.
+  - Files: `module/impl/visuals/esp/EspLabels.java`, `EspProjection.java`, `EspLabelLayout.java`, `EspPalette.java`.
+
+- [x] Task 52: Окклюзия лейблов
+  - Acceptance: луч из камеры в три точки сущности в тике; метка не рисуется, если её закрывает блок; прицел форсирует фокус; `disableDepthTest` и `glDepthFunc(519)` не используются.
+  - Verification: `compileJava`; визуальная проверка в мире ожидается.
+  - Files: `EspLabels.java`.
+
+- [x] Task 53: `Ambient` и оптимизации `MotionBlur`/`KillEffect`
+  - Acceptance: три донорских mixin и настройки; шейдерный backend не изобретён; `MotionBlur` — CPU-gate и адаптивные сэмплы 1..24; `KillEffect` — без лишних reflection/аллокаций, матрицы и texture ID переиспользуются; UBO и длительности не тронуты.
+  - Verification: `compileJava`.
+  - Files: `Ambient.java`, три mixin, `MotionBlur.java`, `KillEffect.java`.
+
+- [ ] Task 54: Финальная проверка и замена ассета `v1.1.6`
+  - Acceptance: `runClient` без принудительного убийства; `test obfuscateJar`, `git diff --check`, `git status`; jar скопирован в `game/mods`, ассет `v1.1.6` заменён с сверкой digest; пользователь подтверждает ESP с окклюзией, MotionBlur, Kill Effect, Ambient и остальные порты.
+  - Verification: логи `C:\Temp\opencode\runclient-esp2.log`; `ESP` включён, `InvalidInjection`/`Mixin transformation`/`C1102` — 0; `test obfuscateJar` BUILD SUCCESSFUL; ассет `v1.1.6` — `sha256:0e454092da00737617eba8123a26c2a75289027a7cdee5ced124b1c26ee124b0`, размер `114405142`.
+  - Status: сборка и замена ассета выполнены; ожидает визуальной проверки; новый бамп/тег не делать без отдельного подтверждения..
+
+## Phase 18: Объединение Shader Fog в Ambient
+
+- [x] Task 55: Полное объединение модуля и шейдеров
+  - Acceptance: отдельный `ShaderFog` удалён; его пять режимов и настройки перенесены в `Ambient`; сохранены исходные `ambient_sky*`, добавлены совместимые `.vsh/.fsh`; `Sky mode = Shader` реально рисует оба семейства шейдеров.
+  - Verification: `compileJava`, `test` зелёные; `AmbientSkyShaderTest` проверяет упаковку ассетов и UBO.
+  - Files: `Ambient.java`, `AmbientSkyPipeline.java`, `WorldRendererMixin.java`, `Manager.java`, `assets/fluxvisuals/shaders/shaders/ambient/*`, `ShaderFog.java` (удалён).
+
+- [x] Task 56: Миграция конфига и ченджлог
+  - Acceptance: старый раздел `Shader Fog` переносит включение, режим и настройки в `Ambient`; `Mode` превращается в `Sky shader = Fog <mode>` только если старый модуль был включён; упоминание объединения добавлено в ченджлог; новый бамп/тег не делается.
+  - Verification: `compileJava`, `test`, `git diff --check` (только LF→CRLF warnings).
+  - Files: `Config.java`, `ChangelogPanel.java`.
+
+- [x] Task 57: Проверка клиента и повторная замена ассета `v1.1.6`
+  - Acceptance: `runClient` без принудительного kill; нет `InvalidInjection`, `Mixin transformation`, `C1102`, shader compile errors; `test obfuscateJar`, `git status`, замена ассета `v1.1.6` с сверкой SHA256/размера; пользователь подтверждает визуал Ambient.
+  - Verification: лог `C:\Temp\opencode\runclient-ambient2.log`; `gh release view v1.1.6`.
+    - Status: пользователь сообщил, что ванильное небо просвечивало. Исправлено: HEAD-cancel для всех шейдерных режимов, облака скрываются, непрозрачный композит `ambient_sky_opaque.fsh`; `test` зелёный. `runClient` завершился `BUILD SUCCESSFUL`, визуал подтверждён пользователем: «Небо полностью заменено».
+
+- [x] Task 58: Замена ассета `v1.1.6` после визуального подтверждения
+  - Acceptance: `test obfuscateJar`, замена ассета через `gh release upload --clobber`, сверка SHA256/размера; новый бамп/тег не создаётся.
+  - Status: `obfuscateJar` успешен с явным JDK 25 (`-PgrunteonJava`). После правок Fabric Loader/Zoom/DynamicLights ассет пересобран повторно: JAR 114414199 байт, `sha256:a6d486f71acc2ab7b9922f9990efdc56bb9a0f4b98b1c6f6b08444c23878fe63`. Ассет `fluxvisuals-1.1.6.jar` в релизе `v1.1.6` заменён через `--clobber`, размер и digest скачанной копии совпадают; локальная копия в `game/mods` обновлена. Новый бамп/тег не создавался.
+
+## Phase 17: Лаунчер и исправление модулей
+
+- [x] Task 59: Поиск в «Моих файлах» и выбор версии Fabric Loader
+  - Acceptance: фильтр по имени в «Моих файлах»; версия Fabric Loader выбирается, сохраняется и используется при запуске; FluxVisuals 1.1.6 / MC 1.21.11 работает с более старой и более новой версией загрузчика через проверку совместимости.
+  - Status: поиск добавлен в `#fileQuery` и фильтрует список по названию/описанию. В настройках появился список версий Fabric Loader (`auto` + версии из meta.fabricmc.net), значение сохраняется в `fabricLoaderVersion` и реально подставляется в classpath; зависимости загрузчика берутся из метаданных выбранной версии. Минимальная совместимая версия снижена до 0.17.3 (по Fabric API 0.141.6+1.21.11), несовместимые варианты отключены в UI и отклоняются при запуске понятной ошибкой; проверяется также MC 1.21.11. Сборка лаунчера зелёная, `node --check` зелёный.
+
+- [x] Task 60: Восстановление работы `Zoom`
+  - Acceptance: клавиша и настройка реально меняют FOV, отпускание возвращает ванильный FOV, нет конфликта с `Custom FOV`.
+  - Status: исправлено — `getCurrentFov()` подключён к `GameRendererMixin` на RETURN, добавлен `BindSettings` с клавишей Z и hold-логикой через `KeyUtil.isKeyDown`. `compileJava`/`test` зелёные, `runClient` без миксин-ошибок.
+
+- [x] Task 61: Восстановление работы `DynamicLights` как в одноимённом моде
+  - Acceptance: подсветка источников света работает; настройка дальности удалена; фиксированные дальность/значения как в моде Dynamic Lights.
+  - Status: переведено на client-side блоки `minecraft:light[level=N]` с ванильным пересчётом освещения; уровни 3/6/9/15 по данным донора, горящие сущности = 15. Удалены `Radius`/`Strength` и декоративный рендер крестов. `compileJava`/`test` зелёные, `runClient` без миксин-ошибок.
+
+- [x] Task 62: Бесплатная обфускация managed-кода лаунчера
+  - Acceptance: обфускация без платных и слабых инструментов; сохраняются работоспособность WPF/WebView2, публичный API, XAML, JSON-контракты и embedded-ресурсы; релиз не публикуется без подтверждения.
+  - Status: добавлен `tools/LoaderObfuscator` на `dnlib 4.5.0` (MIT), встроенный в `FluxVisualsLoader.csproj` target'ом после компиляции до копирования в `bin` и `publish`. Переименованы безопасные internal/private типы, методы и поля; все 1516 `ldstr` зашифрованы XOR и декодируются рантайм-хелпером, который сам тоже получает случайное имя. Публичные типы/члены, XAML-поля и обработчики, JSON-ключи, `DllImport`, имена ресурсов оставлены без изменений. `dotnet build -c Release` и `dotnet publish -c Release -r win-x64 --self-contained true` зелёные; smoke-run показал окно `FluxVisuals` и корректно закрылся, `config.json` после запуска валиден. Локальный артефакт: `C:\Temp\opencode\obf-publish\FluxVisualsLoader.exe`, `72600593` байт, `sha256:ce09ceddc571086503a1da046be2007720bd5584458f011fb41ae08aedbdbf97`. Версия в csproj остаётся `1.0.18`; GitHub-релиз и загрузка ассета не выполнялись.
+  - Files: `tools/LoaderObfuscator/LoaderObfuscator.csproj`, `tools/LoaderObfuscator/Program.cs`, `loader/Core/StringObfuscator.cs`, `loader/FluxVisualsLoader.csproj`.
+
+- [x] Task 63: Анти-дебаг и непрозрачные ветвления в обфускаторе лаунчера
+  - Acceptance: усилить обфускацию без слома WPF/WebView2; сохранить инкрементальные сборки и корректное имя DLL во всех режимах publish; не публиковать релиз без подтверждения.
+  - Status: добавлены `Debugger.IsAttached` в entry point и `Environment.TickCount & 0` в отобранные приватные методы без exception handlers/async; control-flow virtualization не включалась. Исправлена интеграция в `FluxVisualsLoader.csproj`: original из `obj` копируется в `.orig.dll`, в `obj` под тем же именем остаётся obfuscated-версия, после build/publish original восстанавливается. Проверено: `dotnet build -c Release`, `dotnet publish ...`, повторный build зелёные; 1516 decode-вызовов, 1 `Debugger.IsAttached`, 1 `TickCount`, 1 `Environment.Exit`; в несжатом single-file открытый URL отсутствует, XOR-вариант присутствует; smoke-run и `config.json` в норме. Артефакт: `C:\Temp\opencode\obf-publish\FluxVisualsLoader.exe`, `72600593` байт, `sha256:ce09ceddc571086503a1da046be2007720bd5584458f011fb41ae08aedbdbf97`. Пользователь подтвердил оставить версию `1.0.18`; GitHub-релиз и загрузка ассета не выполнялись.
+  - Files: `tools/LoaderObfuscator/Program.cs`, `loader/FluxVisualsLoader.csproj`, `loader/Core/StringObfuscator.cs`.

@@ -136,6 +136,12 @@
           </div>
         </div>
       </div>
+      <div class="file-topline">
+        <label class="search-field glass">
+          <svg viewBox="0 0 24 24" fill="none"><circle cx="11" cy="11" r="6.6" stroke="currentColor" stroke-width="1.6"/><path d="m16 16 4.6 4.6" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>
+          <input id="fileQuery" type="text" placeholder="Поиск по моим файлам" autocomplete="off">
+        </label>
+      </div>
       <div class="chips" id="fileCats">
         <button class="chip cat-chip active" data-type="">Все</button>
         <button class="chip cat-chip" data-type="mod">Моды</button>
@@ -243,6 +249,8 @@
           <h3>Аккаунт</h3>
           <div class="setting-row"><span>Аккаунт</span><strong id="setAccountNameVal">—</strong></div>
           <div class="setting-row"><span>Версия Minecraft</span><strong id="setVersion">1.21.11</strong></div>
+          <label class="setting-row"><span>Версия Fabric Loader</span><select id="setLoaderVersion" class="select"></select></label>
+          <p class="hint" id="loaderHint">Минимальная версия: 0.17.3. При несовместимости лаунчер покажет ошибку до запуска.</p>
           <label class="setting-row"><span>Цвет интерфейса</span><input id="setAccent" type="color" value="#7C5CFF"></label>
         </div>
         <div class="settings-card glass">

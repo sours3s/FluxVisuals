@@ -9,7 +9,7 @@
     <AssemblyName>FluxVisualsLoader</AssemblyName>
     <RootNamespace>FluxVisualsLoader</RootNamespace>
     <ApplicationIcon>Resources\FluxVisuals.ico</ApplicationIcon>
-    <Version>1.0.17</Version>
+    <Version>1.0.18</Version>
     <!-- Self-contained single-file publish defaults -->
     <PublishSingleFile>true</PublishSingleFile>
     <SelfContained>true</SelfContained>
@@ -48,5 +48,54 @@
     <EmbeddedResource Include="Web\img\catal.png" LogicalName="Web.img.catal.png" />
     <EmbeddedResource Include="Web\img\user.png" LogicalName="Web.img.user.png" />
   </ItemGroup>
+
+  <!-- Бесплатная обфускация managed-сборки до single-file publish. -->
+  <PropertyGroup>
+    <EnableLoaderObfuscation Condition="'$(EnableLoaderObfuscation)' == ''">true</EnableLoaderObfuscation>
+    <LoaderObfuscatorDotNet Condition="'$(LoaderObfuscatorDotNet)' == ''">$(MSBuildToolsPath)\..\..\dotnet.exe</LoaderObfuscatorDotNet>
+    <LoaderObfuscatorProject>$(MSBuildThisFileDirectory)..\tools\LoaderObfuscator\LoaderObfuscator.csproj</LoaderObfuscatorProject>
+    <LoaderObfuscatorAssembly>$(MSBuildThisFileDirectory)..\tools\LoaderObfuscator\bin\Release\net10.0\LoaderObfuscator.dll</LoaderObfuscatorAssembly>
+  </PropertyGroup>
+
+  <Target Name="ObfuscateLoaderAssembly"
+          AfterTargets="AfterCompile"
+          BeforeTargets="CopyFilesToOutputDirectory"
+          Condition="'$(Configuration)' == 'Release' and '$(EnableLoaderObfuscation)' == 'true'">
+    <!-- Восстанавливаем исходную сборку, если предыдущая сборка прервалась после обфускации. -->
+    <Copy SourceFiles="$(IntermediateOutputPath)$(TargetFileName).orig.dll"
+          DestinationFiles="$(IntermediateOutputPath)$(TargetFileName)"
+          OverwriteReadOnlyFiles="true"
+          Condition="Exists('$(IntermediateOutputPath)$(TargetFileName).orig.dll')" />
+    <Exec Command="&quot;$(LoaderObfuscatorDotNet)&quot; build &quot;$(LoaderObfuscatorProject)&quot; -c Release --nologo" />
+    <Copy SourceFiles="$(IntermediateOutputPath)$(TargetFileName)"
+          DestinationFiles="$(IntermediateOutputPath)$(TargetFileName).orig.dll"
+          OverwriteReadOnlyFiles="true" />
+    <Exec Command="&quot;$(LoaderObfuscatorDotNet)&quot; &quot;$(LoaderObfuscatorAssembly)&quot; --input &quot;$(IntermediateOutputPath)$(TargetFileName)&quot; --output &quot;$(IntermediateOutputPath)$(TargetFileName).obf.dll&quot;" />
+    <!-- rename in-place: bin/publish/single-file получают обфускированную сборку
+         с правильным именем файла, а original сохраняется в .orig.dll. -->
+    <Copy SourceFiles="$(IntermediateOutputPath)$(TargetFileName).obf.dll"
+          DestinationFiles="$(IntermediateOutputPath)$(TargetFileName)"
+          OverwriteReadOnlyFiles="true" />
+    <ItemGroup>
+      <FileWrites Include="$(IntermediateOutputPath)$(TargetFileName).orig.dll" />
+      <FileWrites Include="$(IntermediateOutputPath)$(TargetFileName).obf.dll" />
+    </ItemGroup>
+  </Target>
+
+  <Target Name="RestoreOriginalLoaderAssemblyAfterBuild"
+          AfterTargets="Build"
+          Condition="'$(Configuration)' == 'Release' and '$(EnableLoaderObfuscation)' == 'true' and '$(_IsPublishing)' != 'true' and Exists('$(IntermediateOutputPath)$(TargetFileName).orig.dll')">
+    <Copy SourceFiles="$(IntermediateOutputPath)$(TargetFileName).orig.dll"
+          DestinationFiles="$(IntermediateOutputPath)$(TargetFileName)"
+          OverwriteReadOnlyFiles="true" />
+  </Target>
+
+  <Target Name="RestoreOriginalLoaderAssemblyAfterPublish"
+          AfterTargets="Publish"
+          Condition="'$(Configuration)' == 'Release' and '$(EnableLoaderObfuscation)' == 'true' and Exists('$(IntermediateOutputPath)$(TargetFileName).orig.dll')">
+    <Copy SourceFiles="$(IntermediateOutputPath)$(TargetFileName).orig.dll"
+          DestinationFiles="$(IntermediateOutputPath)$(TargetFileName)"
+          OverwriteReadOnlyFiles="true" />
+  </Target>
 
 </Project>

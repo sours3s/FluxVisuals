@@ -309,3 +309,39 @@ Source spec: запрос пользователя от 26.11.2026 — «сое�
 - [x] Task 46: Переход рендера на 3D и финальная сборка
   - Acceptance: рендер идёт через `EventRender3D` с камерой и матрицей мира; при отказе инициализации шейдеров работает fallback на `render2DLegacy(EventScreen)`; настройка `Ванильные неймтеги` управляет подавлением ванильного лейбла; релиз и бамп версий не публиковать.
   - Verification: `compileJava`, `test obfuscateJar`, `git diff --check`; в портированных файлах нет упоминаний источника и сторонних clients.
+
+### Phase 16: Порт FakePlayer
+
+- [x] Task 47: Модуль `FakePlayer` и настройки донора
+  - Acceptance: полный порт `FakePlayer` из `D:\сурсы\Pulse`: имя/описание/категория `Utils`, настройки `Name`, `Look At Player`, `Totem`, `Copy Equipment`, `Health` (20/1/40/1) в том же порядке; спавн копии игрока, случайный `GameProfile`, ID `-42069`, позиция на 2 блока позади, поворот на игрока, копирование экипировки и тотем.
+  - Verification: `compileJava`; `git diff --check`.
+
+- [x] Task 48: События тика, клика и смены мира
+  - Acceptance: `ClientTickEvent`, `MouseButtonEvent` (ЛКМ по фейковому игроку с отменой ванильного удара), `EventChangeWorld`; расчёт урона, криты, звуки, ХП, тотем и респавн после смерти полностью по донорской логике.
+  - Verification: `compileJava`.
+
+- [x] Task 49: Регистрация и финальная сборка
+  - Acceptance: модуль добавлен в `Manager`, конфиг по имени `FakePlayer` сохраняется, нейминг под `fluxvisuals`, релиз и бамп версий не публиковать без подтверждения.
+  - Verification: `compileJava`, `test obfuscateJar`, `git diff --check`.
+
+### Phase 17: Лаунчер и исправление модулей
+
+- [x] Task 59: Поиск в «Моих файлах» и выбор версии Fabric Loader
+  - Acceptance: во вкладке «Мои файлы» есть фильтр по имени; версия Fabric Loader выбирается в UI, сохраняется в конфиг и реально используется при запуске; мод FluxVisuals 1.1.6 для Minecraft 1.21.11 сохраняет работоспособность при выборе более старой или более новой версии загрузчика (явная проверка/предупреждение о несовместимости вместо тихого краша).
+  - Verification: сборка лаунчера, ручная проверка UI и запуска с несколькими версиями Fabric Loader.
+
+- [x] Task 60: Восстановление работы `Zoom`
+  - Acceptance: модуль включается, назначенная клавиша/настройка реально меняет FOV и возвращает его при отпускании; конфликты с `Custom FOV` устранены.
+  - Verification: `compileJava`, `test`, ручная проверка в клиенте.
+
+- [x] Task 61: Восстановление работы `DynamicLights` как в одноимённом моде
+  - Acceptance: модуль реально подсвечивает источники света в руке/наGround; настройка дальности действия удалена из UI и конфига; используется фиксированная дальность и VALUES как в моде Dynamic Lights, без настраиваемого «читерского» радиуса.
+  - Verification: `compileJava`, `test`, ручная проверка в клиенте.
+
+- [x] Task 62: Бесплатная обфускация managed-кода лаунчера
+  - Acceptance: добавлен собственный IL-обфускатор на `dnlib` (MIT) с переименованием безопасных internal/private типов, методов и полей и шифрованием всех `ldstr` через рантайм-декодер; публичный API, XAML-члены, JSON-контракты, `[JsonPropertyName]`, `DllImport` и имена embedded-ресурсов сохранены; обфускация встроена в Release-сборку до `publish`, VMProtect/Dotfuscator/Obfuscar не используются; релиз и загрузка ассета не выполнялись.
+  - Verification: `dotnet build -c Release` и `dotnet publish -c Release -r win-x64 --self-contained true` — BUILD SUCCESSFUL; 1516 из 1516 строковых литералов заменены вызовами декодера, открытых URL в IL нет; smoke-run `FluxVisualsLoader.exe` показал окно `FluxVisuals` и корректно закрылся; `config.json` после запуска валиден. Локальный артефакт `C:\Temp\opencode\obf-publish\FluxVisualsLoader.exe`, `72600593` байт, `sha256:ce09ceddc571086503a1da046be2007720bd5584458f011fb41ae08aedbdbf97`.
+
+- [x] Task 63: Анти-дебаг и непрозрачные ветвления в обфускаторе лаунчера
+  - Acceptance: в точке входа добавлена проверка `Debugger.IsAttached` с выходом при подключённом отладчике; в безопасные приватные методы без exception handlers и async-машин состояний добавлены консервативные непрозрачные ветвления `Environment.TickCount & 0`; полная control-flow virtualization не включалась из-за риска для WPF/WebView2. Оригинальная сборка в `obj` восстанавливается после build/publish, поэтому повторные инкрементальные сборки работают; обфускированная DLL попадает в `bin`, обычный publish и single-file bundle с правильным именем файла.
+  - Verification: `dotnet build -c Release`, `dotnet publish -c Release -r win-x64 --self-contained true`, повторный `dotnet build` — зелёные. В финальной DLL: 1516 decode-вызовов на 1516 литералов, 1 вызов `Debugger.IsAttached`, 1 `Environment.TickCount`, 1 `Environment.Exit`, открытых URL в IL нет. В несжатом single-file открытый `https://app.local/index.html` отсутствует, но присутствует его XOR-вариант. Smoke-run: окно `FluxVisuals`, корректное закрытие, валидный `config.json`. Артефакт `C:\Temp\opencode\obf-publish\FluxVisualsLoader.exe`, `72600593` байт, `sha256:ce09ceddc571086503a1da046be2007720bd5584458f011fb41ae08aedbdbf97`. Пользователь подтвердил оставить версию `1.0.18`; релиз не публиковался.

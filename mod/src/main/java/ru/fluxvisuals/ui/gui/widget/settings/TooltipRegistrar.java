@@ -22,7 +22,7 @@ public final class TooltipRegistrar {
       registerModule(HitEffect.class, "Эффект волны при попадании по сущности. Рисует расширяющееся кольцо в точке попадания.");
       registerModule(KillEffect.class, "Кастомные эффекты при убийстве: луч, душа, осколки, тьма, шипы и scan.");
       registerModule(JumpCircle.class, "Красивые кольца/эффекты при прыжке: Pulse, Spiral, Nova, Blocks (подсветка блоков).");
-      registerModule(ESP.class, "Классический ESP для игроков: боксы, линии, скелет, здоровье, имя, дистанция, прицеливание.");
+      registerModule(ESP.class, "Лейблы над игроками и предметами: имя, здоровье, дистанция, экипировка и эффекты.");
       registerModule(Particles.class, "Различные партикл-эффекты: тотем-частицы, критические удары, магия, дым и др.");
       registerModule(Gamma.class, "Яркость (гамма) — позволяет видеть в темноте без факелов.");
       registerModule(TargetESP.class, "ESP для цели в прицеле: бокс, линии, здоровье, название, дистанция.");
@@ -40,7 +40,6 @@ public final class TooltipRegistrar {
       registerSetting(CustomWorld.class, "WeatherMode", "Clear, Rain или Storm.");
       registerModule(ProjectilePrediction.class, "Предсказание траектории снарядов (стрелы, снежки, яйца, треш).");
       registerModule(ItemESP.class, "ESP для предметов на земле: название, раритет, дистанция, фильтр по ценности.");
-      registerModule(NameTags.class, "Ники над игроками: здоровье, броня, дистанция, команда, кастомные префиксы.");
       registerModule(AspectRation.class, "Изменение соотношения сторон экрана (16:9, 4:3, 21:9 и кастомное).");
       registerModule(CustomFov.class, "Ручной FOV: задаёт угол обзора и игнорирует множитель скорости, Speed 5 и зум.");
       registerSetting(CustomFov.class, "FOV", "Угол обзора в градусах (30-170). Приоритетнее ванильного FOV и эффекта скорости.");
@@ -67,17 +66,17 @@ public final class TooltipRegistrar {
       registerSetting(HandEffects.class, "Scale", "Размер анимированного эффекта.");
 
       // BlockOutline
-      registerSetting(BlockOutline.class, "Outline", "Рисовать сглаженный контур целевого блока.");
-      registerSetting(BlockOutline.class, "Line Width", "Толщина линий контура.");
-      registerSetting(BlockOutline.class, "Fill", "Заливать грани блока.");
-      registerSetting(BlockOutline.class, "Fill Type", "Normal — однотонная заливка, Shader — процедурный эффект.");
-      registerSetting(BlockOutline.class, "Fill Alpha", "Прозрачность однотонной заливки.");
-      registerSetting(BlockOutline.class, "Shader", "Эффект заливки: Nebula, Stars, Web или Plasma.");
-      registerSetting(BlockOutline.class, "Shader Speed", "Скорость анимации эффекта.");
-      registerSetting(BlockOutline.class, "Shader Alpha", "Прозрачность процедурной заливки.");
-      registerSetting(BlockOutline.class, "Animation", "Дополнительная анимация: Pulse или Wave.");
-      registerSetting(BlockOutline.class, "Client Color", "Использовать цвет клиента.");
-      registerSetting(BlockOutline.class, "Custom Color", "Свой цвет, если Client Color выключен.");
+      registerSetting(BlockOutline.class, "Режим", "Обычный — сглаженный контур, Шейдер — процедурный эффект.");
+      registerSetting(BlockOutline.class, "Показывать заливку", "Заливать грани блока.");
+      registerSetting(BlockOutline.class, "Прозрачность заливки", "Прозрачность заливки.");
+      registerSetting(BlockOutline.class, "Шейдер", "Эффект заливки: Waves, Plasma, Stars, Neon и другие.");
+      registerSetting(BlockOutline.class, "Скорость шейдера", "Скорость анимации эффекта.");
+      registerSetting(BlockOutline.class, "Скорость анимации", "Скорость переключения целевого блока.");
+      registerSetting(BlockOutline.class, "3D", "Рисовать заливку в трёх измерениях.");
+      registerSetting(BlockOutline.class, "Свой цвет", "Использовать пользовательские цвета контура.");
+      registerSetting(BlockOutline.class, "Цвет 1", "Основной цвет контура или заливки.");
+      registerSetting(BlockOutline.class, "Градиент", "Переход между Цветом 1 и Цветом 2.");
+      registerSetting(BlockOutline.class, "Цвет 2", "Второй цвет градиента.");
 
       // GlowCubes
       registerSetting(GlowCubes.class, "Block Count", "Количество кубов вокруг игрока.");
@@ -120,15 +119,11 @@ public final class TooltipRegistrar {
       registerSetting(JumpCircle.class, "Animations", "Size (анимация размера), Alpha (анимация прозрачности).");
 
       // ESP
-      registerSetting(ESP.class, "Box", "Тип бокса: Off, 2D, 3D, Corners.");
-      registerSetting(ESP.class, "Line", "Линии к игроку: Off, Bottom, Crosshair, Top.");
-      registerSetting(ESP.class, "Skeleton", "Скелет игрока (кости).");
-      registerSetting(ESP.class, "Health", "Полоска здоровья.");
-      registerSetting(ESP.class, "Name", "Никнейм игрока.");
-      registerSetting(ESP.class, "Distance", "Дистанция до игрока.");
-      registerSetting(ESP.class, "Target Line", "Линия к цели в прицеле.");
-      registerSetting(ESP.class, "Only Target", "Показывать только для цели в прицеле.");
-      registerSetting(ESP.class, "Max Distance", "Максимальная дистанция рендера.");
+      registerSetting(ESP.class, "Тип сущности", "Кого показывать: игроков, себя и предметы на земле.");
+      registerSetting(ESP.class, "Показывать", "Части лейбла: имя, здоровье, дистанция, броня, руки, зачарования, эффекты, потребление.");
+      registerSetting(ESP.class, "Цвет", "Цвет линии, связывающей лейбл с игроком.");
+      registerSetting(ESP.class, "Размер текста", "Масштаб плашек и полосок здоровья.");
+      registerSetting(ESP.class, "Ванильные неймтеги", "Оставлять стандартные имена над игроками.");
 
       // Friends
       registerSetting(Friends.class, "Friend ESP", "Включить зелёный ESP для друзей (не сквозь стены).");
@@ -179,10 +174,11 @@ public final class TooltipRegistrar {
       registerSetting(LagDetector.class, "Notify Cooldown (s)", "Кулдаун между уведомлениями в секундах.");
 
       // ChatSounds
-      registerSetting(ChatSounds.class, "Messages", "Звук при получении сообщения в чате.");
-      registerSetting(ChatSounds.class, "Private", "Звук при личном сообщении.");
-      registerSetting(ChatSounds.class, "Mentions", "Звук при упоминании ника.");
-      registerSetting(ChatSounds.class, "Commands", "Звук при выполнении команды.");
+      registerSetting(ChatSounds.class, "Chat Message Sound", "Звук при получении сообщения в чате.");
+      registerSetting(ChatSounds.class, "Chat Volume", "Громкость звука сообщения.");
+      registerSetting(ChatSounds.class, "Mention Sound", "Звук при упоминании ника.");
+      registerSetting(ChatSounds.class, "Mention Volume", "Громкость звука упоминания.");
+      registerSetting(ChatSounds.class, "Chat Cooldown (ms)", "Задержка между звуками сообщений.");
    }
 
    private static void registerModule(Class<? extends Module> clazz, String desc) {

@@ -8,16 +8,13 @@ import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
+import ru.fluxvisuals.module.impl.utils.ChatSounds;
 
 @Mixin(ChatHud.class)
 public class ChatHudMixin {
     @Inject(method = "addMessage(Lnet/minecraft/text/Text;Lnet/minecraft/network/message/MessageSignatureData;Lnet/minecraft/client/gui/hud/MessageIndicator;)V", at = @At("HEAD"))
     private void onAddMessage(Text message, MessageSignatureData signature, MessageIndicator indicator, CallbackInfo ci) {
-        // Получаем экземпляр ChatHud
-        ChatHud chatHud = (ChatHud)(Object)this;
-
-        // Здесь можно добавить вашу логику обработки сообщений в чате
-        // Например, фильтрация или модификация сообщений
+        ChatSounds.onChatMessage(message);
     }
 
     // @Inject(method = "tick", at = @At("HEAD"))

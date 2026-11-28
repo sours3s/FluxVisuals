@@ -30,6 +30,7 @@ import ru.fluxvisuals.util.render.texture.TextureLoader;
 import ru.fluxvisuals.util.render.core.Renderer2D;
 import ru.fluxvisuals.util.render.text.FontObject;
 import ru.fluxvisuals.util.render.text.FontRegistry;
+import ru.fluxvisuals.ui.fluxgui.theme.ThemeManager;
 import ru.fluxvisuals.ui.gui.widget.settings.TooltipRegistrar;
 
 /**
@@ -92,6 +93,7 @@ public class FluxVisualsClient implements ClientModInitializer {
       FriendManager.init();
       this.guiManager = new GuiManager();
       this.guiManager.init();
+      ThemeManager.INSTANCE.init();
       GuiScreen.selectedTheme = this.guiManager.getCurrentTheme();
       GuiScreen.preSelectedTheme = this.guiManager.getCurrentTheme();
       GuiScreen.selectedCategories = this.guiManager.getCurrentCategory();
@@ -132,10 +134,6 @@ public class FluxVisualsClient implements ClientModInitializer {
 
       this.guiClient = new GuiClient();
       GuiClient.registerEventHandlers();
-      // Register Dynamic Lights world renderer
-      try {
-         EventManager.register(new ru.fluxvisuals.module.impl.visuals.DynamicLightsWorldRenderer());
-      } catch (Exception ignored) {}
       EventManager.register(this);
 
       // Register all tooltips for ClickGUI

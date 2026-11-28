@@ -12,7 +12,7 @@ import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 import ru.fluxvisuals.client.FluxVisualsClient;
-import ru.fluxvisuals.module.impl.visuals.NameTags;
+import ru.fluxvisuals.module.impl.visuals.ESP;
 import ru.fluxvisuals.util.render.capture.EntityFramebufferCaptureManager;
 
 @Environment(EnvType.CLIENT)
@@ -33,14 +33,16 @@ public abstract class PlayerEntityRendererMixin {
         if (FluxVisualsClient.get == null || FluxVisualsClient.get.manager == null) {
             return;
         }
-        NameTags nameTags = FluxVisualsClient.get.manager.get(NameTags.class);
-        if (nameTags == null || !nameTags.enable) {
+        ESP esp = FluxVisualsClient.get.manager.get(ESP.class);
+        if (esp == null || !esp.enable || esp.vanillaTags.get()) {
+            return;
+        }
+        if (!esp.parts.isSelected("Ники")
+              || !esp.entityType.get("Игроки") && !esp.entityType.get("Себя")) {
             return;
         }
 
-        if (!nameTags.vanillaTags.get()) {
-            ci.cancel();
-        }
+        ci.cancel();
     }
 
     @Inject(

@@ -1,8 +1,6 @@
 package ru.fluxvisuals.module.impl.visuals;
 
 import java.awt.Color;
-import net.fabricmc.api.EnvType;
-import net.fabricmc.api.Environment;
 import net.minecraft.client.MinecraftClient;
 import net.minecraft.item.ItemStack;
 import net.minecraft.item.Items;
@@ -15,8 +13,7 @@ import ru.fluxvisuals.module.api.setting.Setting;
 import ru.fluxvisuals.module.api.setting.impl.BooleanSetting;
 import ru.fluxvisuals.ui.gui.clickgui.util.ChatUtil;
 
-@IModule(name = "Mace Helper", description = "Помощник для игры с булавой.", category = Category.Visuals, bind = 0)
-@Environment(EnvType.CLIENT)
+@IModule(name = "Mace Helper", description = "Помощник для игры с булавой.", category = Category.Utils, bind = 0)
 public class MaceHelper extends Module {
    public final BooleanSetting chatMessage = new BooleanSetting("Сообщение в чат", true);
    public final BooleanSetting handHighlight = new BooleanSetting("Подсветка в руке", true);

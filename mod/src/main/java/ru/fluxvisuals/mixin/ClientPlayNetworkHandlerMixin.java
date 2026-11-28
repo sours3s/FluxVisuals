@@ -12,6 +12,7 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 import ru.fluxvisuals.commands.CommandManager;
 import ru.fluxvisuals.module.impl.utils.LagDetector;
 import ru.fluxvisuals.module.impl.utils.SoundFX;
+import ru.fluxvisuals.module.impl.visuals.Ambient;
 import ru.fluxvisuals.module.impl.visuals.CustomWorld;
 import ru.fluxvisuals.module.impl.visuals.KillEffect;
 
@@ -20,7 +21,7 @@ import ru.fluxvisuals.module.impl.visuals.KillEffect;
 public abstract class ClientPlayNetworkHandlerMixin {
    @Inject(method = "onWorldTimeUpdate", at = @At("HEAD"), cancellable = true)
    private void onWorldTimeUpdate(WorldTimeUpdateS2CPacket packet, CallbackInfo ci) {
-      if (CustomWorld.overridesServerTime()) {
+      if (CustomWorld.overridesServerTime() || Ambient.isEnabled2()) {
          ci.cancel();
       }
       LagDetector.onWorldTimePacket(packet);

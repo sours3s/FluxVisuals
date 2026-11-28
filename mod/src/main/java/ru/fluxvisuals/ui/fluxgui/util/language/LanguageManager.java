@@ -439,7 +439,7 @@ public final class LanguageManager {
         RU_TO_EN.put("РўС‹РєРІР°", "Pumpkin");
         RU_TO_EN.put("РЎРІРµС‡РµРЅРёРµ", "Glow");
         RU_TO_EN.put("РўР°Р±Р»РёС†Р°", "Scoreboard");
-        RU_TO_EN.put("РќРёРєРё", "NameTags");
+        RU_TO_EN.put("РќРёРєРё", "ESP");
         RU_TO_EN.put("РўСЂСЏСЃРєР°", "HurtCam");
         RU_TO_EN.put("РўРѕС‚РµРј", "Totem");
         RU_TO_EN.put("Р’Р·СЂС‹РІС‹", "Explosions");

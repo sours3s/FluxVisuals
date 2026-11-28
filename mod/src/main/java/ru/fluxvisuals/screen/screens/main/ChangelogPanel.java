@@ -24,6 +24,10 @@ public final class ChangelogPanel {
    private static final float HEADER_HEIGHT = 20f;
 
     private static final String[][] SECTIONS = {
+       {"v1.1.6", null},
+       {"added", "Ambient включает шейдеры Shader Fog: 15 режимов неба"},
+       {"fixed", "Режим Shader в Ambient полностью заменяет ванильное небо и облака"},
+       {"removed", "Отдельный модуль Shader Fog объединён с Ambient"},
        {"v1.1.5", null},
         {"added", "Kill Effect — 8 кастомных режимов вместо ванильных типов"},
         {"added", "Луч, душа, осколки, тьма, шипы, частицы тела и scan"},

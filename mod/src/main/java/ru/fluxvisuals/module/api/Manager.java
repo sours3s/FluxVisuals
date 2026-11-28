@@ -14,7 +14,6 @@ import ru.fluxvisuals.module.impl.visuals.Gamma;
 import ru.fluxvisuals.module.impl.visuals.Hud;
 import ru.fluxvisuals.module.impl.visuals.ItemESP;
 import ru.fluxvisuals.module.impl.visuals.JumpCircle;
-import ru.fluxvisuals.module.impl.visuals.NameTags;
 import ru.fluxvisuals.module.impl.visuals.NoRender;
 import ru.fluxvisuals.module.impl.visuals.GlowCubes;
 import ru.fluxvisuals.module.impl.visuals.SwingAnimation;
@@ -30,6 +29,7 @@ import ru.fluxvisuals.module.impl.visuals.ItemPhysics;
 import ru.fluxvisuals.module.impl.visuals.KillEffect;
 import ru.fluxvisuals.module.impl.visuals.HandEffects;
 import ru.fluxvisuals.module.impl.visuals.Friends;
+import ru.fluxvisuals.module.impl.utils.FakePlayer;
 import ru.fluxvisuals.module.impl.utils.LagDetector;
 import ru.fluxvisuals.module.impl.utils.SoundFX;
 import ru.fluxvisuals.module.impl.utils.ChatSounds;
@@ -57,7 +57,6 @@ public class Manager {
       this.module.add(new Cosmetic());
       this.module.add(new ItemESP());
       this.module.add(new JumpCircle());
-      this.module.add(new NameTags());
       this.module.add(new NoRender());
       this.module.add(new GlowCubes());
       this.module.add(new SwingAnimation());
@@ -92,8 +91,9 @@ public class Manager {
       this.module.add(new ru.fluxvisuals.module.impl.utils.HitDelayFix());
       this.module.add(new ru.fluxvisuals.module.impl.utils.AppleSkin());
       this.module.add(new ru.fluxvisuals.module.impl.utils.BetterF3());
+      this.module.add(new FakePlayer());
       this.module.add(new ru.fluxvisuals.module.impl.utils.PearlClutchHelper());
-      this.module.add(new ru.fluxvisuals.module.impl.visuals.ShaderFog());
+      this.module.add(new ru.fluxvisuals.module.impl.visuals.Ambient());
       this.module.add(ru.fluxvisuals.module.impl.visuals.BetterMinecraft.INSTANCE);
 
       this.module.sort(java.util.Comparator.comparing(m -> m.name));

@@ -18,7 +18,6 @@ import org.lwjgl.opengl.GL30;
 import org.lwjgl.opengl.GL31;
 import ru.fluxvisuals.util.render.backends.gl.GlState;
 import ru.fluxvisuals.util.render.backends.gl.ShaderProgram;
-import ru.fluxvisuals.util.render.utils.FramebufferUtils;
 
 /**
  * Прямой порт эталонного fullscreen-pass `frag_effect_scan`: тот же шейдер и
@@ -40,6 +39,8 @@ public final class KillEffectScanPass {
    private final int uniformBuffer;
    private final FloatBuffer uniformData = ByteBuffer.allocateDirect(UNIFORM_BLOCK_BYTES)
          .order(ByteOrder.nativeOrder()).asFloatBuffer();
+   private final Matrix4f inverseProjection = new Matrix4f();
+   private final Matrix4f inverseView = new Matrix4f();
    private final int depthSamplerLoc;
    private final int copySourceLoc;
    private int compositeFbo;
@@ -73,13 +74,15 @@ public final class KillEffectScanPass {
          int innerColor,
          int scanlineColor,
          float progress,
-         float flick
+         float flick,
+         int depthTexture,
+         int colorTexture
    ) {
       if (instance == null) {
          instance = new KillEffectScanPass();
       }
       instance.renderImpl(framebuffer, positionMatrix, projectionMatrix, camera, center, radius, width,
-            outerColor, midColor, innerColor, scanlineColor, progress, flick);
+            outerColor, midColor, innerColor, scanlineColor, progress, flick, depthTexture, colorTexture);
    }
 
    public static void clear() {
@@ -111,15 +114,15 @@ public final class KillEffectScanPass {
          int innerColor,
          int scanlineColor,
          float progress,
-         float flick
+         float flick,
+         int depthTexture,
+         int colorTexture
    ) {
       if (this.destroyed || framebuffer == null || camera == null || center == null
             || positionMatrix == null || projectionMatrix == null
             || framebuffer.textureWidth <= 0 || framebuffer.textureHeight <= 0) {
          return;
       }
-      int depthTexture = FramebufferUtils.getDepthTextureId(framebuffer);
-      int colorTexture = FramebufferUtils.getColorTextureId(framebuffer);
       if (depthTexture <= 0 || colorTexture <= 0) {
          return;
       }
@@ -128,14 +131,14 @@ public final class KillEffectScanPass {
       this.quad.ensure();
       this.target.ensure(widthPx, heightPx);
 
-      Matrix4f inverseProjection = new Matrix4f(projectionMatrix).invert();
-      Matrix4f inverseView = new Matrix4f(positionMatrix).invert();
+      this.inverseProjection.set(projectionMatrix).invert();
+      this.inverseView.set(positionMatrix).invert();
       GlState.Snapshot snapshot = GlState.push();
       try {
          GL11.glDisable(GL11.GL_CULL_FACE);
          GL11.glDisable(GL11.GL_DEPTH_TEST);
          GL11.glDisable(GL11.GL_BLEND);
-         writeUniforms(inverseProjection, inverseView, camera.getCameraPos(), center, radius, width,
+         writeUniforms(this.inverseProjection, this.inverseView, camera.getCameraPos(), center, radius, width,
                outerColor, midColor, innerColor, scanlineColor, progress, flick);
 
          GL30.glBindFramebuffer(GL30.GL_FRAMEBUFFER, this.target.fbo);

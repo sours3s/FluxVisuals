@@ -8,21 +8,83 @@ import net.minecraft.client.MinecraftClient;
 import net.minecraft.client.render.Camera;
 import net.minecraft.client.render.GameRenderer;
 import net.minecraft.client.render.ProjectionMatrix3;
+import net.minecraft.client.render.RenderTickCounter;
 import org.joml.Matrix4f;
+import org.joml.Quaternionf;
+import org.joml.Vector3f;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Shadow;
+import org.spongepowered.asm.mixin.Unique;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 import ru.fluxvisuals.module.impl.visuals.AspectRation;
 import ru.fluxvisuals.module.impl.visuals.CustomFov;
+import ru.fluxvisuals.module.impl.visuals.Zoom;
 import ru.fluxvisuals.module.impl.visuals.killeffect.KillEffectCameraState;
+import ru.fluxvisuals.render.motionblur.MotionBlurManager;
 
 @Mixin(GameRenderer.class)
 public abstract class GameRendererMixin {
    @Shadow
    public abstract float getFarPlaneDistance();
+
+   @Shadow
+   private float getFov(Camera camera, float tickDelta, boolean changingFov) {
+      return 0.0F;
+   }
+
+   @Unique
+   private Matrix4f prevModelView = new Matrix4f();
+
+   @Unique
+   private Matrix4f prevProjection = new Matrix4f();
+
+   @Unique
+   private Vector3f prevCameraPos = new Vector3f();
+
+   /** Донорский захват матриц камеры для Motion Blur. */
+   @Inject(require = 0, method = "renderWorld", at = @At("HEAD"))
+   private void fluxvisuals$motionBlurCapture(RenderTickCounter tickCounter, CallbackInfo ci) {
+      MinecraftClient mc = MinecraftClient.getInstance();
+      if (mc.player == null || mc.world == null || mc.gameRenderer == null || mc.gameRenderer.getCamera() == null) {
+         return;
+      }
+      Camera camera = mc.gameRenderer.getCamera();
+      float tickDelta = tickCounter.getTickProgress(true);
+      float fov = this.getFov(camera, tickDelta, true);
+      float aspect = (float) mc.getWindow().getFramebufferWidth() / (float) mc.getWindow().getFramebufferHeight();
+      Matrix4f projection = new Matrix4f().perspective(
+            fov * ((float) Math.PI / 180.0F),
+            aspect,
+            0.05F,
+            this.getFarPlaneDistance()
+      );
+      Matrix4f modelView = new Matrix4f().rotation(camera.getRotation().conjugate(new Quaternionf()));
+      Vector3f cameraPos = new Vector3f(
+            (float) (camera.getCameraPos().x % 30000.0),
+            (float) (camera.getCameraPos().y % 30000.0),
+            (float) (camera.getCameraPos().z % 30000.0)
+      );
+      MotionBlurManager.INSTANCE.setFrameMotionBlur(
+            modelView,
+            this.prevModelView,
+            projection,
+            this.prevProjection,
+            cameraPos,
+            this.prevCameraPos
+      );
+      this.prevModelView.set(modelView);
+      this.prevProjection.set(projection);
+      this.prevCameraPos.set(cameraPos);
+   }
+
+   /** Донорское применение постобработки до рендера рук. */
+   @Inject(require = 0, method = "renderHand", at = @At("HEAD"))
+   private void fluxvisuals$motionBlurApply(float tickDelta, boolean hand, Matrix4f projection, CallbackInfo ci) {
+      MotionBlurManager.INSTANCE.applyMotionBlurBeforeHands();
+   }
 
    @Inject(method = "tick", at = @At("HEAD"))
    private void onTick(CallbackInfo ci) {
@@ -47,11 +109,19 @@ public abstract class GameRendererMixin {
       }
    }
 
-   /** Кратковременный зум Kill Effect множителем, как в эталонной реализации. */
+   /** Кратковременный зум Kill Effect и удерживаемый Zoom применяются к итоговому FOV. */
    @ModifyReturnValue(method = "getFov(Lnet/minecraft/client/render/Camera;FZ)F", at = @At("RETURN"))
-   private float fluxvisuals$killEffectZoom(float original) {
+   private float fluxvisuals$cameraFov(float original) {
+      float fov = original;
       float scale = KillEffectCameraState.fovScale();
-      return scale == 1.0F ? original : original * scale;
+      if (scale != 1.0F) {
+         fov *= scale;
+      }
+      Zoom zoom = Zoom.getInstance();
+      if (zoom != null) {
+         fov *= zoom.getCurrentFov();
+      }
+      return fov;
    }
 
    /** Поворот камеры по Z — эталонная тряска Scan. */

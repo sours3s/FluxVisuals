@@ -115,8 +115,12 @@ public class FluxVisuals {
         // ClientInfo removed - visual client only
         initConfigs();
 
-        // Initialize user's module manager and wrap for clickgui
-        this.moduleManager = new Manager();
+        // Один реестр модулей: ClickGUI, конфиг и рендер-хуки должны видеть
+        // одинаковые включения и настройки модулей.
+        this.moduleManager = ru.fluxvisuals.client.FluxVisualsClient.get != null
+            && ru.fluxvisuals.client.FluxVisualsClient.get.manager != null
+            ? ru.fluxvisuals.client.FluxVisualsClient.get.manager
+            : new Manager();
         List<Supplier<ClickGuiModule>> moduleSuppliers = moduleManager.getModules().stream()
                 .map(m -> (Supplier<ClickGuiModule>) () -> new ClickGuiModuleAdapter(m))
                 .collect(Collectors.toList());

@@ -177,10 +177,18 @@ public class KillEffect extends Module {
 
    /** Прямой хук статуса тотема: отдельного события в event bus нет. */
    public static void handleTotem(EntityStatusS2CPacket packet) {
-      if (packet == null || packet.getStatus() != 35) {
+      if (packet == null || packet.getStatus() != 35 || mc == null || mc.world == null) {
          return;
       }
-      if (mc == null || mc.world == null || mc.player == null
+      if (!(packet.getEntity(mc.world) instanceof LivingEntity living)) {
+         return;
+      }
+      handleTotem(living);
+   }
+
+   /** Тот же хук для клиентских сущностей, например FakePlayer. */
+   public static void handleTotem(LivingEntity living) {
+      if (living == null || mc == null || mc.player == null
             || FluxVisualsClient.get == null || FluxVisualsClient.get.manager == null) {
          return;
       }
@@ -188,7 +196,7 @@ public class KillEffect extends Module {
       if (!(module instanceof KillEffect effect) || !module.enable || !effect.totem.get()) {
          return;
       }
-      if (!(packet.getEntity(mc.world) instanceof LivingEntity living) || living == mc.player) {
+      if (living == mc.player) {
          return;
       }
 

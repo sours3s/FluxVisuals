@@ -15,6 +15,7 @@ import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
+import ru.fluxvisuals.client.FluxVisualsClient;
 import ru.fluxvisuals.module.impl.visuals.ItemPhysics;
 
 /**
@@ -42,7 +43,9 @@ public abstract class ItemRendererPhysicsMixin {
          Glint glint,
          CallbackInfo ci
    ) {
-      ItemPhysics module = ItemPhysics.getInstance();
+      ItemPhysics module = FluxVisualsClient.get != null && FluxVisualsClient.get.manager != null
+         ? FluxVisualsClient.get.manager.get(ItemPhysics.class)
+         : null;
       if (context == ItemDisplayContext.GROUND && module != null && module.enable) {
          matrices.translate(0.0F, 0.47F, 0.0F);
          matrices.multiply(RotationAxis.POSITIVE_X.rotationDegrees(90.0F));

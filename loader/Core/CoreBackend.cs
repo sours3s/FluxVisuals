@@ -29,6 +29,7 @@ public class CoreBackend
             switch (cmd)
             {
                 case "getState": SendState(); break;
+                case "loaderVersions": await LoaderVersionsAsync(); break;
                 case "saveConfig": SaveConfig(root); break;
                 case "login": await LoginAsync(root); break;
                 case "logout": await LogoutAsync(); break;
@@ -84,6 +85,18 @@ public class CoreBackend
         });
     }
 
+    private async Task LoaderVersionsAsync()
+    {
+        var versions = await FabricLoaderService.GetVersionsAsync(_cfg.Version);
+        Post(new
+        {
+            ev = "loaderVersions",
+            versions,
+            min = FabricLoaderService.MinimumVersion,
+            current = _cfg.FabricLoaderVersion,
+        });
+    }
+
     private void SendMods()
     {
         // Список файлов в mods, resourcepacks, shaderpacks для проверки «Установлено»
@@ -114,6 +127,8 @@ public class CoreBackend
             var updated = cfgEl.Deserialize<AppConfig>();
             if (updated != null)
             {
+                if (string.IsNullOrWhiteSpace(updated.FabricLoaderVersion))
+                    updated.FabricLoaderVersion = FabricLoaderService.FallbackVersion;
                 // обычные пользователи не могут менять ватермарку — она равна их нику
                 if (!_cfg.IsAdmin) updated.ClientName = updated.Username;
                 ApplyAuthFields(updated);

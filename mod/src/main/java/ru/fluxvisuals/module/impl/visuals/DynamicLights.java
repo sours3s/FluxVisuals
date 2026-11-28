@@ -1,14 +1,20 @@
 package ru.fluxvisuals.module.impl.visuals;
 
-import java.util.ArrayList;
-import java.util.List;
+import java.util.HashMap;
+import java.util.Iterator;
+import java.util.Map;
 import net.fabricmc.api.EnvType;
 import net.fabricmc.api.Environment;
+import net.minecraft.block.Block;
+import net.minecraft.block.BlockState;
+import net.minecraft.block.Blocks;
+import net.minecraft.block.LightBlock;
 import net.minecraft.client.MinecraftClient;
+import net.minecraft.client.world.ClientWorld;
 import net.minecraft.entity.Entity;
+import net.minecraft.item.ItemStack;
 import net.minecraft.item.Items;
 import net.minecraft.util.math.BlockPos;
-import net.minecraft.util.math.Vec3d;
 import ru.fluxvisuals.event.EventInit;
 import ru.fluxvisuals.event.lifecycle.ClientTickEvent;
 import ru.fluxvisuals.module.api.Category;
@@ -16,31 +22,29 @@ import ru.fluxvisuals.module.api.IModule;
 import ru.fluxvisuals.module.api.Module;
 import ru.fluxvisuals.module.api.setting.Setting;
 import ru.fluxvisuals.module.api.setting.impl.BooleanSetting;
-import ru.fluxvisuals.module.api.setting.impl.SliderSetting;
 
 /**
- * Dynamic Lights — динамическое освещение от предметов в руке и горящих сущностей.
- * Каждый тик пересобирается кэш источников света, а LightmapTextureManagerMixin
- * добавляет буст блок-света для блоков рядом с источником.
+ * Dynamic Lights — как одноимённый мод: вместо подмены lightmap модуль ставит
+ * настоящие блоки minecraft:light[level=N] в клиентском мире. Уровни для
+ * предметов взяты из data/dynamiclights донора (3/6/9/15), настраиваемого
+ * радиуса и силы нет — свет распространяется ванильной системой освещения.
  */
 @IModule(name = "Dynamic Lights", description = "Динамическое освещение от факелов и горящих сущностей", category = Category.Visuals, bind = -1)
 @Environment(EnvType.CLIENT)
 public class DynamicLights extends Module {
    private static final MinecraftClient mc = MinecraftClient.getInstance();
+   private static final int ENTITY_SEARCH_RANGE_SQ = 48 * 48;
    private static DynamicLights INSTANCE;
 
-   public final SliderSetting radius = new SliderSetting("Radius", 8.0F, 3.0F, 15.0F, 1.0F, false);
-   public final SliderSetting strength = new SliderSetting("Strength", 1.0F, 0.3F, 2.0F, 0.1F, false);
    public final BooleanSetting heldItems = new BooleanSetting("Held Items", true);
    public final BooleanSetting burningEntities = new BooleanSetting("Burning Entities", true);
 
-   public record LightSource(Vec3d pos, int level) {
-   }
-
-   private final List<LightSource> cachedSources = new ArrayList<>();
+   private final Map<BlockPos, BlockState> originalStates = new HashMap<>();
+   private final Map<BlockPos, Integer> placedLevels = new HashMap<>();
+   private ClientWorld activeWorld;
 
    public DynamicLights() {
-      this.addSettings(new Setting[]{radius, strength, heldItems, burningEntities});
+      this.addSettings(new Setting[]{heldItems, burningEntities});
       INSTANCE = this;
    }
 
@@ -48,84 +52,163 @@ public class DynamicLights extends Module {
       return INSTANCE;
    }
 
-   /** Уровень света предмета в руке (0 = не источник). */
+   /** Уровень света предмета в руке по правилам мода Dynamic Lights (0 = не источник). */
    public int getHeldLightLevel() {
       if (mc.player == null) return 0;
-      var stack = mc.player.getMainHandStack();
-      if (stack.isOf(Items.TORCH) || stack.isOf(Items.SOUL_TORCH)) return 14;
-      if (stack.isOf(Items.LANTERN)) return 15;
-      if (stack.isOf(Items.SOUL_LANTERN)) return 10;
-      if (stack.isOf(Items.GLOWSTONE)) return 15;
-      if (stack.isOf(Items.SHROOMLIGHT)) return 15;
-      if (stack.isOf(Items.JACK_O_LANTERN)) return 15;
-      if (stack.isOf(Items.CRYING_OBSIDIAN)) return 10;
-      if (stack.isOf(Items.GLOW_BERRIES)) return 14;
+      ItemStack stack = mc.player.getMainHandStack();
+      if (stack.isEmpty()) return 0;
+
+      if (stack.isOf(Items.TORCH)
+            || stack.isOf(Items.LANTERN)
+            || stack.isOf(Items.CAMPFIRE)
+            || stack.isOf(Items.LAVA_BUCKET)
+            || stack.isOf(Items.GLOWSTONE)
+            || stack.isOf(Items.SEA_LANTERN)
+            || stack.isOf(Items.JACK_O_LANTERN)
+            || stack.isOf(Items.SHROOMLIGHT)
+            || stack.isOf(Items.END_ROD)
+            || stack.isOf(Items.BEACON)
+            || stack.isOf(Items.CONDUIT)
+            || stack.isOf(Items.OCHRE_FROGLIGHT)
+            || stack.isOf(Items.PEARLESCENT_FROGLIGHT)
+            || stack.isOf(Items.VERDANT_FROGLIGHT)) {
+         return 15;
+      }
+      if (stack.isOf(Items.SOUL_TORCH)
+            || stack.isOf(Items.SOUL_LANTERN)
+            || stack.isOf(Items.SOUL_CAMPFIRE)
+            || stack.isOf(Items.GLOWSTONE_DUST)
+            || stack.isOf(Items.BLAZE_ROD)
+            || stack.isOf(Items.SPECTRAL_ARROW)
+            || stack.isOf(Items.GLOW_BERRIES)
+            || stack.isOf(Items.GLOW_ITEM_FRAME)
+            || stack.isOf(Items.GLOW_INK_SAC)
+            || stack.isOf(Items.PRISMARINE_CRYSTALS)
+            || stack.isOf(Items.SEA_PICKLE)
+            || stack.isOf(Items.CRYING_OBSIDIAN)
+            || stack.isOf(Items.END_CRYSTAL)) {
+         return 9;
+      }
+      if (stack.isOf(Items.REDSTONE_TORCH)
+            || stack.isOf(Items.FIRE_CHARGE)
+            || stack.isOf(Items.BLAZE_POWDER)
+            || stack.isOf(Items.NETHER_STAR)
+            || stack.isOf(Items.AMETHYST_CLUSTER)
+            || stack.isOf(Items.AMETHYST_SHARD)
+            || stack.isOf(Items.GLOW_LICHEN)
+            || stack.isOf(Items.ENCHANTED_GOLDEN_APPLE)
+            || stack.isOf(Items.ENCHANTING_TABLE)
+            || stack.isOf(Items.ENCHANTED_BOOK)
+            || stack.isOf(Items.ENDER_CHEST)
+            || stack.isOf(Items.SCULK_CATALYST)
+            || stack.isOf(Items.VAULT)) {
+         return 6;
+      }
+      if (stack.isOf(Items.MAGMA_BLOCK)
+            || stack.isOf(Items.MAGMA_CREAM)
+            || stack.isOf(Items.LARGE_AMETHYST_BUD)
+            || stack.isOf(Items.MEDIUM_AMETHYST_BUD)
+            || stack.isOf(Items.SMALL_AMETHYST_BUD)
+            || stack.isOf(Items.HEART_OF_THE_SEA)
+            || stack.isOf(Items.TOTEM_OF_UNDYING)) {
+         return 3;
+      }
       return 0;
    }
 
    @EventInit
    public void onTick(ClientTickEvent e) {
-      cachedSources.clear();
-      if (!this.enable || mc.player == null || mc.world == null) {
+      ClientWorld world = mc.world;
+      if (!this.enable || mc.player == null || world == null) {
+         clearPlaced();
          return;
       }
+      if (this.activeWorld != world) {
+         clearPlaced();
+         this.activeWorld = world;
+      }
+
+      Map<BlockPos, Integer> desired = new HashMap<>();
       if (heldItems.get()) {
-         int lvl = getHeldLightLevel();
-         if (lvl > 0) {
-            cachedSources.add(new LightSource(mc.player.getEyePos(), lvl));
+         int level = getHeldLightLevel();
+         if (level > 0) {
+            addDesired(desired, BlockPos.ofFloored(mc.player.getX(), mc.player.getY(), mc.player.getZ()), level);
          }
       }
       if (burningEntities.get()) {
-         float r = radius.get();
-         double rSq = (double) r * r;
-         for (Entity entity : mc.world.getEntities()) {
-            if (entity == mc.player) continue;
-            if (entity.isOnFire() && entity.squaredDistanceTo(mc.player) < rSq * 4.0) {
-               cachedSources.add(new LightSource(entity.getEyePos(), 12));
-            }
+         for (Entity entity : world.getEntities()) {
+            if (entity == mc.player || !entity.isOnFire()) continue;
+            if (entity.squaredDistanceTo(mc.player) > ENTITY_SEARCH_RANGE_SQ) continue;
+            addDesired(desired, BlockPos.ofFloored(entity.getX(), entity.getY(), entity.getZ()), 15);
          }
+      }
+
+      applyDesired(world, desired);
+   }
+
+   private void addDesired(Map<BlockPos, Integer> desired, BlockPos base, int level) {
+      BlockPos target = base;
+      if (!isPlaceable(originalAt(target))) {
+         target = base.up();
+      }
+      if (!isPlaceable(originalAt(target))) {
+         return;
+      }
+      desired.merge(target, level, Math::max);
+   }
+
+   private void applyDesired(ClientWorld world, Map<BlockPos, Integer> desired) {
+      Iterator<Map.Entry<BlockPos, Integer>> it = this.placedLevels.entrySet().iterator();
+      while (it.hasNext()) {
+         Map.Entry<BlockPos, Integer> entry = it.next();
+         if (desired.containsKey(entry.getKey())) continue;
+         BlockState original = this.originalStates.remove(entry.getKey());
+         if (original != null) {
+            world.setBlockState(entry.getKey(), original, Block.NOTIFY_ALL);
+         }
+         it.remove();
+      }
+
+      for (Map.Entry<BlockPos, Integer> entry : desired.entrySet()) {
+         BlockPos pos = entry.getKey();
+         int level = entry.getValue();
+         Integer current = this.placedLevels.get(pos);
+         if (current != null && current == level) continue;
+         BlockState original = this.originalStates.computeIfAbsent(pos, world::getBlockState);
+         boolean waterlogged = original.isOf(Blocks.WATER);
+         world.setBlockState(pos, Blocks.LIGHT.getDefaultState()
+               .with(LightBlock.LEVEL_15, level)
+               .with(LightBlock.WATERLOGGED, waterlogged), Block.NOTIFY_ALL);
+         this.placedLevels.put(pos, level);
       }
    }
 
-   /**
-    * Буст блок-света (0..15) для позиции, зависящий от расстояния до источников.
-    * Вызывается из LightmapTextureManagerMixin на горячем пути рендера — поэтому
-    * используем только кэш, без скана мира.
-    */
-   public int getBlockLightBoost(BlockPos pos) {
-      if (cachedSources.isEmpty()) {
-         return 0;
-      }
-      float r = radius.get();
-      float maxDistSq = r * r;
-      int best = 0;
-      for (LightSource src : cachedSources) {
-         double dx = src.pos().x - (pos.getX() + 0.5);
-         double dy = src.pos().y - (pos.getY() + 0.5);
-         double dz = src.pos().z - (pos.getZ() + 0.5);
-         double distSq = dx * dx + dy * dy + dz * dz;
-         if (distSq >= maxDistSq) {
-            continue;
-         }
-         double dist = Math.sqrt(distSq);
-         float falloff = (float) (1.0 - dist / r);
-         int lvl = (int) (src.level() * falloff * strength.get());
-         if (lvl > best) {
-            best = lvl;
+   private BlockState originalAt(BlockPos pos) {
+      BlockState original = this.originalStates.get(pos);
+      return original != null ? original : mc.world.getBlockState(pos);
+   }
+
+   private static boolean isPlaceable(BlockState state) {
+      return state.isOf(Blocks.AIR)
+            || state.isOf(Blocks.CAVE_AIR)
+            || state.isOf(Blocks.VOID_AIR)
+            || state.isOf(Blocks.WATER);
+   }
+
+   private void clearPlaced() {
+      if (this.activeWorld != null) {
+         for (Map.Entry<BlockPos, BlockState> entry : this.originalStates.entrySet()) {
+            this.activeWorld.setBlockState(entry.getKey(), entry.getValue(), Block.NOTIFY_ALL);
          }
       }
-      return Math.min(15, best);
+      this.originalStates.clear();
+      this.placedLevels.clear();
+      this.activeWorld = null;
    }
 
-   public boolean isDynamicLightsEnabled() {
-      return this.enable;
-   }
-
-   public float getLightRadius() {
-      return radius.get();
-   }
-
-   public float getLightStrength() {
-      return strength.get();
+   @Override
+   public void onDisable() {
+      super.onDisable();
+      clearPlaced();
    }
 }
