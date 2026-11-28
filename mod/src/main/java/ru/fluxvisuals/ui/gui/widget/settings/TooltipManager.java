@@ -171,7 +171,6 @@ public final class TooltipManager {
       registerModule("Projectile Prediction", "Прогнозирует траекторию снарядов (стрел, снежков) линией-пунктиром.");
       registerModule("Skin Manager", "Управление отрисовкой скинов: масштаб, ориентация и другие визуальные параметры.");
       registerModule("Menu Settings", "Настройки главного меню и ClickGUI: анимации, цвета и поведение интерфейса.");
-      registerModule("Smooth Camera", "Плавно сглаживает повороты камеры за спиной игрока (убирает рывки).");
       registerModule("Block Outline", "Красивая подсветка граней блока, на который смотрит игрок.");
       registerModule("Hit Effect", "Визуальный эффект при попадании по сущности: вспышка или частицы.");
       registerModule("Item Physics", "Реалистичное вращение и физика предметов на земле.");

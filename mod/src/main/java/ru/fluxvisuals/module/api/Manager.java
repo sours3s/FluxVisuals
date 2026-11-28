@@ -22,7 +22,6 @@ import ru.fluxvisuals.module.impl.visuals.Particles;
 import ru.fluxvisuals.module.impl.visuals.ProjectilePrediction;
 import ru.fluxvisuals.module.impl.visuals.SkinManager;
 import ru.fluxvisuals.module.impl.visuals.MenuSettingsModule;
-import ru.fluxvisuals.module.impl.visuals.SmoothCamera;
 import ru.fluxvisuals.module.impl.visuals.BlockOutline;
 import ru.fluxvisuals.module.impl.visuals.HitEffect;
 import ru.fluxvisuals.module.impl.visuals.ItemPhysics;
@@ -65,7 +64,6 @@ public class Manager {
       this.module.add(new ProjectilePrediction());
       this.module.add(new SkinManager());
       this.module.add(new MenuSettingsModule());
-      this.module.add(new SmoothCamera());
       this.module.add(new BlockOutline());
       this.module.add(new HitEffect());
       this.module.add(new ItemPhysics());
