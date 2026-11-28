@@ -24,7 +24,13 @@ public final class ChangelogPanel {
    private static final float HEADER_HEIGHT = 20f;
 
     private static final String[][] SECTIONS = {
-       {"v1.1.6", null},
+       {"v1.1.7", null},
+        {"fixed", "HUD в чате: оверлей рисуется один раз за кадр без накопления"},
+        {"fixed", "Custom FOV меняет мир, но оставляет руки и предмет ванильными"},
+        {"fixed", "Item Physics: выброшенные предметы лежат боком на земле"},
+        {"fixed", "No Render: удалён Block Overlay и исправлен общий рендер"},
+        {"removed", "Модуль Smooth Camera удалён"},
+        {"v1.1.6", null},
        {"added", "Ambient включает шейдеры Shader Fog: 15 режимов неба"},
        {"fixed", "Режим Shader в Ambient полностью заменяет ванильное небо и облака"},
        {"removed", "Отдельный модуль Shader Fog объединён с Ambient"},

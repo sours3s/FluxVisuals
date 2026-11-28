@@ -430,4 +430,17 @@ Source spec: запрос пользователя от 26.11.2026 — «сое�
 - [ ] Task 76: Визуальная проверка правок пользователем
   - Acceptance: пользователь подтверждает HUD в чате, отдельный FOV рук, лежащий на земле предмет, отсутствие `Block Overlay` и корректный общий рендер после удаления SmoothCamera.
   - Verification: ручной запуск через loader `v1.0.19`; новый бамп/тег/релиз или замена ассета — только после отдельного подтверждения.
-  - Status: ожидает пользователя; mod-коммиты остаются локальными.
+  - Status: пользователь прямо попросил «сделай релиз новый»; публикация `1.1.7` выполняется по этому подтверждению, loader `1.0.19` не меняется.
+
+### Phase 21: Релиз мода 1.1.7
+
+- [x] Task 77: Бамп версии, ченджлог и release notes
+  - Acceptance: `mod_version=1.1.7`, в `ChangelogPanel` и `release_notes.md` описаны исправления HUD/Custom FOV/ItemPhysics/NoRender и удаление SmoothCamera.
+  - Verification: `git diff --check`; сборка и обфускация с явным JDK 25.
+  - Files: `mod/gradle.properties`, `ChangelogPanel.java`, `release_notes.md`.
+  - Status: готово к сборке.
+
+- [ ] Task 78: Сборка, тег и публикация релиза
+  - Acceptance: `test obfuscateJar` зелёный, стабильный обфускированный JAR загружен в релиз `v1.1.7`, размер/SHA256 сверены, локальная копия обновлена, коммит и тег запушены.
+  - Verification: `gh release view v1.1.7`; `/api/mod/version` после автосинхронизации `ReleaseSyncService`.
+  - Status: ожидает выполнения.
