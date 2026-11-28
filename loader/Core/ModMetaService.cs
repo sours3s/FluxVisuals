@@ -276,6 +276,44 @@ public static class ModMetaService
         return meta;
     }
 
+    /// <summary>
+    /// Читает depends.fabricloader из fabric.mod.json в корне jar/zip. Значение может быть
+    /// строкой ("&gt;=0.17.3") или объектом с полем version — оба вида использует Fabric.
+    /// </summary>
+    internal static string? ReadFabricLoaderDependency(string path)
+    {
+        try
+        {
+            if (!File.Exists(path)) return null;
+            string ext = Path.GetExtension(path).ToLowerInvariant();
+            if (ext is not (".jar" or ".zip")) return null;
+
+            using var stream = File.OpenRead(path);
+            using var zip = new ZipArchive(stream, ZipArchiveMode.Read);
+            ZipArchiveEntry? fabric = zip.Entries.FirstOrDefault(e =>
+                e.FullName.Equals("fabric.mod.json", StringComparison.OrdinalIgnoreCase));
+            if (fabric == null) return null;
+
+            using var reader = new StreamReader(fabric.Open(), Encoding.UTF8);
+            using var doc = JsonDocument.Parse(reader.ReadToEnd());
+            var root = doc.RootElement;
+            if (!root.TryGetProperty("depends", out var depends)
+                || depends.ValueKind != JsonValueKind.Object
+                || !depends.TryGetProperty("fabricloader", out var dep))
+                return null;
+
+            string? version = dep.ValueKind switch
+            {
+                JsonValueKind.String => dep.GetString(),
+                JsonValueKind.Object when dep.TryGetProperty("version", out var v)
+                    && v.ValueKind == JsonValueKind.String => v.GetString(),
+                _ => null,
+            };
+            return string.IsNullOrWhiteSpace(version) ? null : Trim(version);
+        }
+        catch { return null; }
+    }
+
     private static string? ReadPng(string path)
     {
         try

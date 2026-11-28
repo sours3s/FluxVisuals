@@ -322,4 +322,41 @@ Plan: `tasks/plan-killeffect.md`
 - [x] Task 63: Анти-дебаг и непрозрачные ветвления в обфускаторе лаунчера
   - Acceptance: усилить обфускацию без слома WPF/WebView2; сохранить инкрементальные сборки и корректное имя DLL во всех режимах publish; не публиковать релиз без подтверждения.
   - Status: добавлены `Debugger.IsAttached` в entry point и `Environment.TickCount & 0` в отобранные приватные методы без exception handlers/async; control-flow virtualization не включалась. Исправлена интеграция в `FluxVisualsLoader.csproj`: original из `obj` копируется в `.orig.dll`, в `obj` под тем же именем остаётся obfuscated-версия, после build/publish original восстанавливается. Проверено: `dotnet build -c Release`, `dotnet publish ...`, повторный build зелёные; 1516 decode-вызовов, 1 `Debugger.IsAttached`, 1 `TickCount`, 1 `Environment.Exit`; в несжатом single-file открытый URL отсутствует, XOR-вариант присутствует; smoke-run и `config.json` в норме. Артефакт: `C:\Temp\opencode\obf-publish\FluxVisualsLoader.exe`, `72600593` байт, `sha256:ce09ceddc571086503a1da046be2007720bd5584458f011fb41ae08aedbdbf97`. Пользователь подтвердил оставить версию `1.0.18`; GitHub-релиз `v1.0.18-loader` создан, ассет загружен и проверен скачиванием: `72600593` байт, `sha256:ce09ceddc571086503a1da046be2007720bd5584458f011fb41ae08aedbdbf97`. Коммит `0310da0e`, тег `v1.0.18-loader`, ветка `master` запушена. Ветка `main` остаётся предварительно удалённым снимком и не перезаписывалась.
-  - Files: `tools/LoaderObfuscator/Program.cs`, `loader/FluxVisualsLoader.csproj`, `loader/Core/StringObfuscator.cs`.
+
+## Phase 19: Правки лаунчера (28.11.2026)
+
+Перед релизом пользователь попросил убрать админ-панель из лаунчера: вкладка `admin`, админ-IPC и просмотр логов удалены из `loader`. Серверные admin-only API и админка на сайте остаются.
+
+- [x] Task 64: Предпроверка `depends.fabricloader`
+  - Acceptance: чтение `depends.fabricloader` из `fabric.mod.json` установленных модов, поддержка строки/объекта и базовых ограничений версии, предупреждение в UI и блокировка запуска при несовместимости с выбранной версией загрузчика.
+  - Verification: `dotnet build -c Release`, `node --check`, ручная проверка двух версий.
+  - Status: готово. `FabricDependencyService.Collect/Check` + `ModMetaService.ReadFabricLoaderDependency`, IPC `loaderDeps`, блокировка запуска в `LaunchAsync`, UI `#loaderDeps`/`renderLoaderDeps()`. Сборка и `node --check` зелёные; ручная проверка двух версий в UI ещё не проводилась.
+
+- [x] Task 65: Админ-вкладка только для `admin`
+  - Acceptance: вкладка `admin` скрыта по умолчанию, показывается только при `role === 'admin'`; админ-команды проверяются в C#, а не по слову из JS.
+  - Verification: сборка, `node --check`, smoke-run под разными ролями.
+  - Status: снято с релиза по прямому указанию пользователя. Вкладка/секция `admin`, `applyRoleVisibility()` и админ-IPC удалены из лаунчера. Роль по-прежнему приходит с сервера как данные аккаунта, но прав в лаунчере не даёт. Админка на сайте остаётся.
+
+- [x] Task 66: Управление пользователями и поиск по нику в лаунчере
+  - Acceptance: список пользователей, поиск по никнейму, выдача/снятие доступа, смена роли через admin-only API; не-админ получает отказ.
+  - Verification: сборка, проверка admin/non-admin.
+  - Status: снято с релиза по прямому указанию пользователя. `AdminApiService.cs` и все админ-команды/рендер удалены из лаунчера; управление пользователями осталось на сайте через серверные admin-only API.
+
+- [x] Task 67: Логи failed-логинов и просмотр логов в лаунчере
+  - Acceptance: сервер пишет причину неудачного входа без секретов; admin-only endpoint отдаёт последние логи с фильтром по нику; вкладка показывает причину и время.
+  - Verification: тестовые входы с неверным паролем/без доступа, отображение причины.
+  - Status: серверная часть готова и остаётся: `AuthLog.Reason`, CREATE/ALTER для Postgres и SQLite, причины failed-логинов, `GET /api/admin/logs` с поиском/причиной/`limit` 1..500. Просмотр логов в лаунчере удалён вместе с админ-вкладкой. Сборка зелёная; тестовые входы не выполнялись, `auth.db` не трогался.
+
+- [x] Task 68: Поиск по нику и лучшие логи на сайте
+  - Acceptance: поиск в админ-панели сайта, отображение причин failed-логинов, доступ только для `role === 'admin'`.
+  - Verification: сборка сервера, проверка в браузере.
+  - Status: готово локально. `wwwroot/admin/index.html`: поиск пользователей и логов, подписи причин failed-логинов, проверка `isAdmin` в `checkAuth`/логине. API под JWT-политикой `admin`; статическая страница `/admin/` сервером не защищена, только JS-проверкой. Сборка и inline `node --check` зелёные; деплой и проверка в браузере не выполнялись.
+
+- [x] Task 69: Catal с безопасными действиями после подтверждения
+  - Acceptance: structured actions от Catal, карточка подтверждения в UI, whitelist действий и пути только внутри `GameDir` в C#, отмена ничего не меняет.
+  - Verification: сборка, `node --check`, ручная проверка подтверждения/отмены и попытки выхода за `GameDir`.
+  - Status: готово. Сервер разбирает ```flux-actions и пропускает только `toggle_mod`/`remove_mod`/`open_folder` с путями внутри `mods`/`resourcepacks`/`shaderpacks`; лаунчер повторно проверяет whitelist, `Path.GetFullPath` внутри `GameDir`, симлинки и одноразовый `id`. UI показывает карточки «Подтвердить»/«Отмена», при новом вопросе старые предложения сгорают. Сборки и `node --check` зелёные; ручной сценарий подтверждение/отмена ещё не проводился.
+
+- [x] Task 70: Финальная проверка без публикации
+  - Acceptance: `dotnet build -c Release`, `node --check`, `git diff --check`, smoke-run; новый бамп/тег/релиз/замена ассета — только после отдельного подтверждения.
+  - Status: проверки пройдены. Loader: 0 warnings/0 errors, обфускация сработала; AuthServer: 0 errors, 6 существующих NU1902/NU1903; `node --check` обоих JS — OK; scoped `git diff --check` — чисто. Исправлено восстановление `.orig.dll` до компиляции в `FluxVisualsLoader.csproj`: без этого в сборку попадала старая DLL 1.0.18. По подтверждению пользователя бамп `1.0.19`; артефакт `C:\Temp\opencode\obf-publish-1.0.19\FluxVisualsLoader.exe`, `72621073` байт, `sha256:3d6f4b385a9ba6f068fd39054e4f07d6555fa02927249da93e338d3246cd06c1`, `FileVersion=1.0.19.0`; smoke-run — окно `FluxVisuals`, `exitCode=0`. CI PR `is-a-dev/register#63370`: `Tests`/`Template`/`Label` — success, `mergeable_state=clean`; PR ожидает ревью, домен ещё не резолвится.

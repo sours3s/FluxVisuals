@@ -11,6 +11,7 @@ public class CoreBackend
     private GameSession? _session;
     private readonly object _downloadPostLock = new();
     private DateTime _lastDownloadPost = DateTime.MinValue;
+    private readonly Dictionary<string, AiAction> _pendingAiActions = new(StringComparer.Ordinal);
 
     public CoreBackend(MainWindow window)
     {
@@ -30,6 +31,7 @@ public class CoreBackend
             {
                 case "getState": SendState(); break;
                 case "loaderVersions": await LoaderVersionsAsync(); break;
+                case "loaderDeps": SendLoaderDeps(); break;
                 case "saveConfig": SaveConfig(root); break;
                 case "login": await LoginAsync(root); break;
                 case "logout": await LogoutAsync(); break;
@@ -57,6 +59,8 @@ public class CoreBackend
                 case "addMod": await AddModAsync(root); break;
                 case "aiStatus": await AiStatusAsync(); break;
                 case "aiAsk": await AiAskAsync(root); break;
+                case "aiConfirm": AiConfirm(root); break;
+                case "aiCancel": AiCancel(root); break;
             }
         }
         catch (Exception ex)
@@ -83,6 +87,23 @@ public class CoreBackend
             java = java != null,
             gameExists = Directory.Exists(_cfg.GameDir),
         });
+        SendLoaderDeps();
+    }
+
+    /// <summary>Отдаём UI требования модов к Fabric Loader и найденные конфликты.</summary>
+    private void SendLoaderDeps()
+    {
+        var requirements = FabricDependencyService.Collect(_cfg.GameDir);
+        var conflicts = FabricDependencyService.Check(requirements, _cfg.FabricLoaderVersion);
+        Post(new
+        {
+            ev = "loaderDeps",
+            requirements,
+            conflicts,
+            selected = _cfg.FabricLoaderVersion,
+        });
+        foreach (var conflict in conflicts)
+            LauncherLog.Warn($"Fabric Loader {conflict.Selected} несовместим с {conflict.Mod}: требуется {conflict.Required}");
     }
 
     private async Task LoaderVersionsAsync()
@@ -95,6 +116,7 @@ public class CoreBackend
             min = FabricLoaderService.MinimumVersion,
             current = _cfg.FabricLoaderVersion,
         });
+        SendLoaderDeps();
     }
 
     private void SendMods()
@@ -136,6 +158,7 @@ public class CoreBackend
             }
         }
         _cfg.Save();
+        SendLoaderDeps();
         Post(new { ev = "configSaved" });
     }
 
@@ -176,6 +199,16 @@ public class CoreBackend
             }
         }
         _cfg.Save();
+
+        var deps = FabricDependencyService.Collect(_cfg.GameDir);
+        var conflicts = FabricDependencyService.Check(deps, _cfg.FabricLoaderVersion);
+        if (conflicts.Count > 0)
+        {
+            string text = string.Join("; ", conflicts.Select(c =>
+                $"{c.Mod}: требуется Fabric Loader {c.Required}, выбрано {c.Selected}"));
+            Post(new { ev = "launchState", state = "error", message = "Несовместимость Fabric Loader — " + text });
+            return;
+        }
 
         _session = new GameSession(_cfg, (step, percent, message) =>
             Post(new { ev = "progress", step, percent = Math.Round(percent, 1), message }));
@@ -553,6 +586,9 @@ public class CoreBackend
     private async Task LogoutAsync()
     {
         _cfg.AuthToken = "";
+        _cfg.IsAdmin = false;
+        _cfg.Role = "user";
+        _cfg.HasAccess = false;
         _cfg.Save();
         Post(new { ev = "authLogout" });
     }
@@ -578,6 +614,10 @@ public class CoreBackend
         if (auth.Authenticated)
         {
             _cfg.Uid = auth.Uid;
+            _cfg.Role = auth.Role;
+            _cfg.IsAdmin = auth.IsAdmin;
+            _cfg.HasAccess = auth.HasAccess;
+            _cfg.AccessExpiresAt = auth.AccessExpiresAt;
             _cfg.Save();
             Post(new
             {
@@ -592,7 +632,13 @@ public class CoreBackend
             });
         }
         else
+        {
+            _cfg.IsAdmin = false;
+            _cfg.Role = "user";
+            _cfg.HasAccess = false;
+            _cfg.Save();
             Post(new { ev = "authChecked", authenticated = false });
+        }
     }
 
     private async Task GetModVersionAsync()
@@ -634,15 +680,103 @@ public class CoreBackend
             ? im.GetString()
             : null;
 
+        // Новый вопрос сгорает старые предложения: нельзя подтвердить старое действие позже.
+        _pendingAiActions.Clear();
+
         // Диагностику собираем сами — JS не может подсунуть фейковый контекст или токен.
         var context = BuildAiContext();
         Post(new { ev = "aiThinking", busy = true });
         var result = await AiClient.AskAsync(_cfg, message, history, image, context);
         Post(new { ev = "aiThinking", busy = false });
         if (result.Error != null)
+        {
             Post(new { ev = "aiError", message = result.Error });
-        else
-            Post(new { ev = "aiAnswer", answer = result.Answer, model = result.Model });
+            return;
+        }
+
+        var offered = new List<object>();
+        foreach (var action in result.Actions.Take(3))
+        {
+            bool safe = action.Type == "open_folder"
+                ? AiActionService.FolderKey(action.Path) != null
+                : AiActionService.TryResolveFile(_cfg, action, out _, out _);
+            if (!safe) continue;
+
+            string id = Guid.NewGuid().ToString("N");
+            _pendingAiActions[id] = action;
+            string label = action.Label.Length > 160 ? action.Label[..160] : action.Label;
+            offered.Add(new
+            {
+                id,
+                type = action.Type,
+                path = action.Path,
+                label,
+                enable = action.Enable
+            });
+        }
+        Post(new { ev = "aiAnswer", answer = result.Answer ?? "", model = result.Model, actions = offered });
+    }
+
+    private void AiConfirm(JsonElement root)
+    {
+        string id = root.TryGetProperty("id", out var idEl) ? idEl.GetString() ?? "" : "";
+        if (string.IsNullOrWhiteSpace(id) || !_pendingAiActions.TryGetValue(id, out var action))
+        {
+            Post(new { ev = "aiError", message = "Это предложение уже не действует. Спросите Catal заново." });
+            return;
+        }
+        _pendingAiActions.Remove(id); // одноразово: повторное подтверждение ничего не сделает
+
+        try
+        {
+            string text = ExecuteAiAction(action);
+            LauncherLog.Info($"Catal action {action.Type}: {action.Path} — {text}");
+            Post(new { ev = "aiActionDone", id, message = text });
+        }
+        catch (Exception ex)
+        {
+            LauncherLog.Error($"Catal action failed: {ex.Message}");
+            Post(new { ev = "aiError", message = "Действие не выполнено: " + ex.Message });
+        }
+    }
+
+    private void AiCancel(JsonElement root)
+    {
+        string id = root.TryGetProperty("id", out var idEl) ? idEl.GetString() ?? "" : "";
+        if (!string.IsNullOrWhiteSpace(id)) _pendingAiActions.Remove(id);
+        Post(new { ev = "aiActionCancelled", id });
+    }
+
+    private string ExecuteAiAction(AiAction action)
+    {
+        if (action.Type == "open_folder")
+        {
+            string? key = AiActionService.FolderKey(action.Path);
+            if (key == null) throw new Exception("Папка не разрешена.");
+            _window.Dispatcher.Invoke(() => _window.OpenPath(key));
+            return "Папка открыта: " + key;
+        }
+
+        if (!AiActionService.TryResolveFile(_cfg, action, out string full, out string error))
+            throw new Exception(error);
+        if (!File.Exists(full) && !Directory.Exists(full))
+            throw new Exception("Файл не найден: " + action.Path);
+
+        if (action.Type == "toggle_mod")
+        {
+            if (action.Enable == null) throw new Exception("Не указано состояние мода.");
+            ModManager.Toggle(full, action.Enable.Value);
+            SendMods();
+            return (action.Enable.Value ? "Включён: " : "Выключен: ") + Path.GetFileName(full);
+        }
+        if (action.Type == "remove_mod")
+        {
+            ModManager.Remove(full);
+            SendMods();
+            SendLoaderDeps();
+            return "Удалён: " + Path.GetFileName(full);
+        }
+        throw new Exception("Неизвестное действие.");
     }
 
     private JsonElement BuildAiContext()

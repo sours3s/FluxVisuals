@@ -9,7 +9,7 @@
     <AssemblyName>FluxVisualsLoader</AssemblyName>
     <RootNamespace>FluxVisualsLoader</RootNamespace>
     <ApplicationIcon>Resources\FluxVisuals.ico</ApplicationIcon>
-    <Version>1.0.18</Version>
+    <Version>1.0.19</Version>
     <!-- Self-contained single-file publish defaults -->
     <PublishSingleFile>true</PublishSingleFile>
     <SelfContained>true</SelfContained>
@@ -57,15 +57,20 @@
     <LoaderObfuscatorAssembly>$(MSBuildThisFileDirectory)..\tools\LoaderObfuscator\bin\Release\net10.0\LoaderObfuscator.dll</LoaderObfuscatorAssembly>
   </PropertyGroup>
 
+  <!-- Чистая сборка вместо состояния после прошлой обфускации. Должно быть ДО компиляции:
+       после компиляции эта копия затирала свежую DLL старой версией. -->
+  <Target Name="RestoreOriginalLoaderAssemblyBeforeCompile"
+          BeforeTargets="CoreCompile"
+          Condition="'$(Configuration)' == 'Release' and '$(EnableLoaderObfuscation)' == 'true' and Exists('$(IntermediateOutputPath)$(TargetFileName).orig.dll')">
+    <Copy SourceFiles="$(IntermediateOutputPath)$(TargetFileName).orig.dll"
+          DestinationFiles="$(IntermediateOutputPath)$(TargetFileName)"
+          OverwriteReadOnlyFiles="true" />
+  </Target>
+
   <Target Name="ObfuscateLoaderAssembly"
           AfterTargets="AfterCompile"
           BeforeTargets="CopyFilesToOutputDirectory"
           Condition="'$(Configuration)' == 'Release' and '$(EnableLoaderObfuscation)' == 'true'">
-    <!-- Восстанавливаем исходную сборку, если предыдущая сборка прервалась после обфускации. -->
-    <Copy SourceFiles="$(IntermediateOutputPath)$(TargetFileName).orig.dll"
-          DestinationFiles="$(IntermediateOutputPath)$(TargetFileName)"
-          OverwriteReadOnlyFiles="true"
-          Condition="Exists('$(IntermediateOutputPath)$(TargetFileName).orig.dll')" />
     <Exec Command="&quot;$(LoaderObfuscatorDotNet)&quot; build &quot;$(LoaderObfuscatorProject)&quot; -c Release --nologo" />
     <Copy SourceFiles="$(IntermediateOutputPath)$(TargetFileName)"
           DestinationFiles="$(IntermediateOutputPath)$(TargetFileName).orig.dll"

@@ -345,3 +345,50 @@ Source spec: запрос пользователя от 26.11.2026 — «сое�
 - [x] Task 63: Анти-дебаг и непрозрачные ветвления в обфускаторе лаунчера
   - Acceptance: в точке входа добавлена проверка `Debugger.IsAttached` с выходом при подключённом отладчике; в безопасные приватные методы без exception handlers и async-машин состояний добавлены консервативные непрозрачные ветвления `Environment.TickCount & 0`; полная control-flow virtualization не включалась из-за риска для WPF/WebView2. Оригинальная сборка в `obj` восстанавливается после build/publish, поэтому повторные инкрементальные сборки работают; обфускированная DLL попадает в `bin`, обычный publish и single-file bundle с правильным именем файла.
   - Verification: `dotnet build -c Release`, `dotnet publish -c Release -r win-x64 --self-contained true`, повторный `dotnet build` — зелёные. В финальной DLL: 1516 decode-вызовов на 1516 литералов, 1 вызов `Debugger.IsAttached`, 1 `Environment.TickCount`, 1 `Environment.Exit`, открытых URL в IL нет. В несжатом single-file открытый `https://app.local/index.html` отсутствует, но присутствует его XOR-вариант. Smoke-run: окно `FluxVisuals`, корректное закрытие, валидный `config.json`. Артефакт `C:\Temp\opencode\obf-publish\FluxVisualsLoader.exe`, `72600593` байт, `sha256:ce09ceddc571086503a1da046be2007720bd5584458f011fb41ae08aedbdbf97`. Пользователь подтвердил оставить версию `1.0.18`; релиз `v1.0.18-loader` создан и ассет загружен. Коммит `0310da0e`, тег `v1.0.18-loader`, ассет `https://github.com/sours3s/FluxVisuals/releases/download/v1.0.18-loader/FluxVisualsLoader.exe`, размер и SHA256 совпадают с локальным артефактом. Ветка `master` обновлена; ветка `main` в репозитории остаётся ранее удалённым снимком и не перезаписывалась.
+
+### Phase 19: Правки лаунчера по запросу 28.11.2026
+
+Новые задачи только здесь и в `tasks/todo-killeffect.md`. Бамп версии, тег, публикация релиза и замена ассета — только после отдельного подтверждения. Сохранять обфускацию, WPF/WebView2/IPC, JSON-контракты и работоспособность текущего адреса `fluxvisuals.fvls.workers.dev`.
+
+Перед релизом пользователь попросил убрать админ-панель из лаунчера: вкладка `admin`, админ-IPC и просмотр логов удалены из `loader`. Серверные admin-only API и админка на сайте остаются.
+
+- [x] Task 64: Предпроверка `depends.fabricloader` у установленных модов
+  - Acceptance: лаунчер читает `depends.fabricloader` из `fabric.mod.json` установленных модов (строка или объект с `version`), понимает базовые ограничения версий (`>=`, `>`, `<=`, `<`, `=`, `*`), сравнивает с выбранной версией Fabric Loader и показывает предупреждение до запуска; при несовместимости запуск блокируется понятным сообщением с именем мода и требуемой версией.
+  - Verification: `dotnet build -c Release`, `node --check loader/Web/js/app.js`, ручная проверка UI с совместимой и несовместимой версией.
+  - Files: `loader/Core/FabricDependencyService.cs`, `loader/Core/ModMetaService.cs`, `loader/Core/CoreBackend.cs`, `loader/Web/js/app.js`, `loader/Web/index.html`, `loader/Web/css/style.css`.
+  - Status: реализовано; `>=`, `>`, `<=`, `<`, `=`, `!=`, `^`, `~`, `*`, несколько условий и `auto` обрабатываются; конфликты приходят IPC-событием `loaderDeps`, показываются до запуска и блокируют его. `dotnet build -c Release` и `node --check` зелёные. Ручная проверка двух версий в UI ещё не проводилась.
+
+- [x] Task 65: Админ-вкладка в лаунчере только для `admin`
+  - Acceptance: новая вкладка `admin` в WebView скрыта по умолчанию и видна только при `role === 'admin'` / `isAdmin`; для не-админа она не создаёт и не запрашивает админ-данные; все админ-команды IPC проверяются в C# по роли, а не по слову из JS.
+  - Verification: `dotnet build -c Release`, `node --check`, smoke-run под admin и обычным аккаунтом.
+  - Files: `loader/Web/index.html`, `loader/Web/js/app.js`, `loader/Web/css/style.css`, `loader/Core/CoreBackend.cs`.
+  - Status: снято с релиза по прямому указанию пользователя. Вкладка и секция `admin` полностью удалены из `loader/Web`, вместе с `applyRoleVisibility()` и админ-IPC. Обновление роли из ответа сервера оставлено как данные аккаунта (например, для контекста Catal), но прав в лаунчере оно не даёт. Админка на сайте остаётся.
+
+- [x] Task 66: Управление пользователями и поиск по нику в админ-вкладке
+  - Acceptance: администратор видит список пользователей с ролью/доступом, ищет по никнейму, выдаёт/снимает доступ и меняет роль через существующие серверные admin-only API; токен и привилегии остаются в C#; не-админ получает отказ.
+  - Verification: `dotnet build -c Release`; проверка admin/non-admin; `git diff --check`.
+  - Files: `loader/Core/AdminApiService.cs`, `loader/Core/CoreBackend.cs`, `loader/Web/js/app.js`, `loader/Web/index.html`, `loader/Web/css/style.css`.
+  - Status: снято с релиза по прямому указанию пользователя. `loader/Core/AdminApiService.cs` удалён; команды `adminUsers`, `adminLogs`, `adminUpdateUser`, `launcherLogs` и их рендер удалены. Управление пользователями осталось только на сайте через серверные admin-only API.
+
+- [x] Task 67: Улучшенные логи входов и просмотр логов в лаунчере
+  - Acceptance: сервер пишет структурированную причину неудачного входа (неверный пароль, нет доступа, HWID mismatch, истёк доступ, блокировка) без паролей/токенов; admin-only endpoint отдаёт последние логи с фильтром по нику; админ-вкладка показывает их с причиной и временем.
+  - Verification: `dotnet build`; тестовый вход с неверным паролем и без доступа; запись и отображение причины.
+  - Files: `AuthServer/Controllers/AuthController.cs`, `AuthServer/Controllers/LaunchController.cs`, `AuthServer/Controllers/AdminController.cs`, `AuthServer/Models/Models.cs`, `AuthServer/Program.cs`, `loader/Core/CoreBackend.cs`, `loader/Web/js/app.js`, `loader/Web/index.html`.
+  - Status: серверная часть реализована и остаётся: `AuthLog.Reason`, CREATE/ALTER для Postgres и SQLite, причины `unknown_user`, `account_disabled`, `invalid_password`, `hwid_mismatch`, `no_access`, для `launch` — `ex.Code`; `GET /api/admin/logs` поддерживает поиск, причину и `limit` 1..500. Просмотр логов в лаунчере удалён вместе с админ-вкладкой. Сборки зелёные; тестовые входы и запись в БД не выполнялись — `auth.db` не трогался.
+
+- [x] Task 68: Поиск по нику и улучшенные логи на сайте
+  - Acceptance: в админ-панели сайта есть поиск пользователей по никнейму; причины failed-логинов видны в админском логе; доступ к админке и данным остаётся только у `role === 'admin'`.
+  - Verification: сборка/деплой сервера по обычному процессу без публикации без подтверждения; ручная проверка в браузере.
+  - Files: `AuthServer/wwwroot/admin/index.html`, серверные endpoint'ы из Task 67.
+  - Status: реализовано локально; searches users/logs через `/api/admin/users?search=` и `/api/admin/logs?...&search=`, подписи причин failed-логинов, `checkAuth`/логин проверяют `isAdmin`. API защищены JWT-политикой `admin`; сама статическая страница `/admin/` сервером не закрыта и держится только на JS-проверке. Сборка зелёная, inline-JS проходит `node --check`; деплой и проверка в браузере не выполнялись.
+
+- [x] Task 69: Безопасные действия Catal после подтверждения
+  - Acceptance: Catal может вернуть структурированный список предлагаемых действий; UI показывает карточку с точным действием и путём и требует явного подтверждения; C# выполняет только whitelist действий и только с путями внутри `GameDir`, отклоняет произвольные пути/команды/сетевые вызовы; обычный чат работает как раньше.
+  - Verification: `dotnet build -c Release`, `node --check`, ручная проверка: предложение → отмена (ничего не изменилось) → подтверждение (действие выполнено), попытка выйти за `GameDir` отклонена.
+  - Files: `loader/Core/AiClient.cs`, `loader/Core/AiActionService.cs`, `loader/Core/CoreBackend.cs`, `loader/Core/ModManager.cs`, `loader/Web/js/app.js`, `loader/Web/index.html`, `loader/Web/css/style.css`, `server-repo/AuthServer/Services/AiChatService.cs`, `server-repo/AuthServer/Controllers/AiController.cs`.
+  - Status: реализовано; сервер разбирает блок ```flux-actions, нормализует пути и пропускает только `toggle_mod`/`remove_mod`/`open_folder` внутри `mods`/`resourcepacks`/`shaderpacks`; лаунчер повторно проверяет whitelist, `Path.GetFullPath` внутри `GameDir`, символические ссылки и одноразовый `id` предложения. UI показывает карточки с «Подтвердить»/«Отмена», старые предложения сгорают при новом вопросе. Обычный чат без действий работает как раньше. Сборки и `node --check` зелёные; ручной сценарий подтверждение/отмена ещё не проводился.
+
+- [x] Task 70: Финальная проверка без публикации
+  - Acceptance: `dotnet build -c Release`, `node --check loader/Web/js/app.js`, `git diff --check`, smoke-run лаунчера; бамп/тег/релиз/замена ассета не выполняются без отдельного подтверждения.
+  - Verification: вывод команд и отсутствие новых тегов/релизов.
+  - Status: `dotnet build -c Release` в `loader` — 0 warnings/0 errors, обфускация сработала; сборка `AuthServer` — 0 errors, только 6 уже существующих предупреждений NU1902/NU1903 по пакетам; `node --check` обоих JS — OK; `git diff --check` в scoped-путях — чисто. Перед релизом исправлен шаг обфускации: восстановление `.orig.dll` перенесено перед компиляцией, иначе свежая DLL затиралась старой версией 1.0.18. По прямому подтверждению пользователя версия бампнута до `1.0.19`; артефакт `C:\Temp\opencode\obf-publish-1.0.19\FluxVisualsLoader.exe`, `72621073` байт, `sha256:3d6f4b385a9ba6f068fd39054e4f07d6555fa02927249da93e338d3246cd06c1`, `FileVersion=1.0.19.0`. Smoke-run этого exe: окно `FluxVisuals`, корректное закрытие, `exitCode=0`. CI PR `is-a-dev/register#63370`: `Tests`, `Template`, `Label` — success, `mergeable_state=clean`; PR всё ещё открыт и ожидает ревью, домен `fluxvisuals.is-a.dev` ещё не резолвится.

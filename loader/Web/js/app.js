@@ -25,6 +25,8 @@
     fileQuery: '',
     loaderVersions: [],
     loaderMin: '0.17.3',
+    loaderDeps: [],
+    loaderConflicts: [],
     shop: {
       source: 'modrinth', type: 'mod', category: '', loader: 'fabric', sort: 'downloads',
       items: [], offset: 0, total: 0, seq: 0, busy: false, catsLoaded: false,
@@ -94,6 +96,7 @@
   // ---------- Навигация ----------
   $$('.nav-item').forEach((item) => {
     item.addEventListener('click', () => {
+      if (item.hidden) return;
       $$('.nav-item').forEach((i) => i.classList.remove('active'));
       item.classList.add('active');
       $$('.page').forEach((p) => p.classList.remove('active'));
@@ -181,6 +184,8 @@
           renderHome(state.config);
           $('#loginUser').value = msg.username || state.config?.username || '';
         } else {
+          state.isAdmin = false;
+          state.role = 'user';
           showLogin();
         }
         break;
@@ -215,6 +220,8 @@
       case 'authLogout': {
         authenticated = false;
         state.hasAccess = false;
+        state.isAdmin = false;
+        state.role = 'user';
         setAuthState(false);
         showLogin();
         break;
@@ -223,6 +230,11 @@
         state.loaderVersions = msg.versions || [];
         state.loaderMin = msg.min || '0.17.3';
         renderSettings(state.config);
+        break;
+      case 'loaderDeps':
+        state.loaderDeps = msg.requirements || [];
+        state.loaderConflicts = msg.conflicts || [];
+        renderLoaderDeps();
         break;
       case 'mods':
       case 'files':
@@ -312,16 +324,30 @@
         break;
       case 'aiThinking':
         setAiBusy(!!msg.busy);
+        if (msg.busy) clearAiActions();
         break;
       case 'aiAnswer':
         setAiBusy(false);
-        appendAiMessage('model', msg.answer);
-        aiHistory.push({ role: 'model', text: msg.answer || '' });
-        trimAiHistory();
+        if ((msg.answer || '').trim()) {
+          appendAiMessage('model', msg.answer);
+          aiHistory.push({ role: 'model', text: msg.answer || '' });
+          trimAiHistory();
+        }
+        renderAiActions(msg.actions || []);
         break;
       case 'aiError':
         setAiBusy(false);
+        clearAiActions();
         appendAiMessage('error', msg.message || 'Catal не ответил. Попробуйте ещё раз.');
+        break;
+      case 'aiActionDone':
+        clearAiActions();
+        appendAiMessage('model', 'Готово: ' + (msg.message || 'действие выполнено.'));
+        toast(msg.message || 'Действие выполнено');
+        break;
+      case 'aiActionCancelled':
+        clearAiActions();
+        toast('Действие отменено');
         break;
       case 'error':
         toast(msg.message, true);
@@ -361,6 +387,11 @@
   $('#btnLaunch').addEventListener('click', () => {
     if (launching) return;
     if (!authenticated) { showLogin(); return; }
+    if (state.loaderConflicts && state.loaderConflicts.length) {
+      toast('Сначала исправь несовместимость Fabric Loader (см. Настройки).', true);
+      send({ cmd: 'loaderDeps' });
+      return;
+    }
     launching = true;
     $('#btnLaunch').disabled = true;
     showProgress('start', 0, 'Начинаем запуск…');
@@ -623,6 +654,51 @@
       aiTyping.remove();
       aiTyping = null;
     }
+  }
+
+  function clearAiActions() {
+    const box = $('#aiActions');
+    if (!box) return;
+    box.hidden = true;
+    box.innerHTML = '';
+  }
+
+  function renderAiActions(actions) {
+    const box = $('#aiActions');
+    if (!box) return;
+    if (!actions.length) { clearAiActions(); return; }
+    const typeLabels = { toggle_mod: 'Мод', remove_mod: 'Удаление', open_folder: 'Папка' };
+    box.hidden = false;
+    box.innerHTML = '<div class="ai-actions-title">Catal предлагает действия — ничего не изменится без подтверждения</div>'
+      + actions.map((a) => {
+        const danger = a.type === 'remove_mod';
+        const hint = danger ? 'Необратимо · ' : '';
+        return `<div class="ai-action-row ${danger ? 'danger' : ''}" data-ai-action="${esc(a.id)}">
+          <div class="ai-action-text">
+            <b>${esc(a.label || typeLabels[a.type] || a.type)}</b>
+            <small>${hint}${esc(typeLabels[a.type] || a.type)} · ${esc(a.path || '')}</small>
+          </div>
+          <div class="ai-action-buttons">
+            <button class="confirm" data-ai-confirm="${esc(a.id)}">Подтвердить</button>
+            <button data-ai-cancel="${esc(a.id)}">Отмена</button>
+          </div>
+        </div>`;
+      }).join('');
+
+    $$('[data-ai-confirm]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        $$('.ai-action-buttons button').forEach((b) => { b.disabled = true; });
+        send({ cmd: 'aiConfirm', id: btn.dataset.aiConfirm });
+      });
+    });
+    $$('[data-ai-cancel]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const row = $$('[data-ai-action]').find((r) => r.dataset.aiAction === btn.dataset.aiCancel);
+        if (row) row.remove();
+        send({ cmd: 'aiCancel', id: btn.dataset.aiCancel });
+        if (!box.querySelector('.ai-action-row')) clearAiActions();
+      });
+    });
   }
 
   function prepareAiImage(file) {
@@ -1063,6 +1139,21 @@
         hint.style.color = supported ? '' : '#ff8b8b';
       }
     }
+    renderLoaderDeps();
+  }
+
+  function renderLoaderDeps() {
+    const box = $('#loaderDeps');
+    if (!box) return;
+    const conflicts = state.loaderConflicts || [];
+    if (!conflicts.length) {
+      box.hidden = true;
+      box.innerHTML = '';
+      return;
+    }
+    box.hidden = false;
+    box.innerHTML = '<b>Несовместимые моды:</b> ' + conflicts.map((c) =>
+      `${esc(c.mod)} — требуется ${esc(c.required)}, выбрано ${esc(c.selected)}`).join('; ');
   }
 
   function collectConfig() {

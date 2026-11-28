@@ -13,7 +13,11 @@ public static class AiClient
     private static readonly JsonSerializerOptions JsonOpts = new(JsonSerializerDefaults.Web);
 
     public sealed record StatusResult(bool Available, string? Error);
-    public sealed record AskResult(string? Answer, string? Model, string? Error);
+    public sealed record AskResult(string? Answer, string? Model, string? Error, List<AiAction> Actions)
+    {
+        public AskResult(string? answer, string? model, string? error)
+            : this(answer, model, error, new List<AiAction>()) { }
+    }
 
     public static async Task<StatusResult> StatusAsync(AppConfig cfg, CancellationToken ct = default)
     {
@@ -75,9 +79,12 @@ public static class AiClient
             var root = doc.RootElement;
             string answer = root.TryGetProperty("answer", out var ans) ? ans.GetString() ?? "" : "";
             string? model = root.TryGetProperty("model", out var m) ? m.GetString() : null;
-            if (string.IsNullOrWhiteSpace(answer))
+            var actions = root.TryGetProperty("actions", out var acts)
+                ? AiActionService.Parse(acts)
+                : new List<AiAction>();
+            if (string.IsNullOrWhiteSpace(answer) && actions.Count == 0)
                 return new AskResult(null, model, "Catal вернул пустой ответ. Попробуйте ещё раз.");
-            return new AskResult(answer, model, null);
+            return new AskResult(answer, model, null, actions);
         }
         catch (Exception ex)
         {
