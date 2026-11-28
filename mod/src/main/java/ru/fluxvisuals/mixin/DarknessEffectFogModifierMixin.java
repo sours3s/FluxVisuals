@@ -21,7 +21,7 @@ public class DarknessEffectFogModifierMixin {
         cancellable = true
     )
     private void onShouldApply(CameraSubmersionType submersionType, Entity entity, CallbackInfoReturnable<Boolean> cir) {
-        if ((Object) this instanceof DarknessEffectFogModifier && NoRender.getInstance().enable && NoRender.elements.get("Warden Darkness")) {
+        if ((Object) this instanceof DarknessEffectFogModifier && NoRender.isActive("Warden Darkness")) {
             cir.setReturnValue(false);
         }
     }

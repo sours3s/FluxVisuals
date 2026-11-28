@@ -22,7 +22,7 @@ public class ArmorStandEntityRendererMixin {
         cancellable = true
     )
     private void onRender(ArmorStandEntityRenderState state, MatrixStack matrices, OrderedRenderCommandQueue vertexConsumers, CameraRenderState cameraRenderState, CallbackInfo ci) {
-        if (NoRender.getInstance().enable && NoRender.elements.get("Armor Stands")) {
+        if (NoRender.isActive("Armor Stands")) {
             ci.cancel();
         }
     }

@@ -37,7 +37,7 @@ public class LightmapTextureManagerMixin {
       cancellable = true
    )
    private void onGetDarkness(net.minecraft.entity.LivingEntity entity, float factor, float tickProgress, org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable<Float> cir) {
-      if (ru.fluxvisuals.module.impl.visuals.NoRender.getInstance().enable && ru.fluxvisuals.module.impl.visuals.NoRender.elements.get("Warden Darkness")) {
+      if (ru.fluxvisuals.module.impl.visuals.NoRender.isActive("Warden Darkness")) {
          cir.setReturnValue(0.0f);
       }
    }

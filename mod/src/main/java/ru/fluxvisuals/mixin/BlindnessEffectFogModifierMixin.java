@@ -21,7 +21,7 @@ public class BlindnessEffectFogModifierMixin {
         cancellable = true
     )
     private void onShouldApply(CameraSubmersionType submersionType, Entity entity, CallbackInfoReturnable<Boolean> cir) {
-        if ((Object) this instanceof BlindnessEffectFogModifier && NoRender.getInstance().enable && NoRender.elements.get("Bad Effects")) {
+        if ((Object) this instanceof BlindnessEffectFogModifier && NoRender.isActive("Bad Effects")) {
             cir.setReturnValue(false);
         }
     }

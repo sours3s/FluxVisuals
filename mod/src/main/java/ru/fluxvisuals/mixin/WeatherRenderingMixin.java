@@ -24,7 +24,7 @@ public class WeatherRenderingMixin {
         cancellable = true
     )
     private void onRenderPrecipitation(VertexConsumerProvider vertexConsumers, Vec3d cameraPos, WeatherRenderState state, CallbackInfo ci) {
-        if (NoRender.getInstance().enable && NoRender.elements.get("Rain")) {
+        if (NoRender.isActive("Rain")) {
             ci.cancel();
         }
     }
@@ -35,7 +35,7 @@ public class WeatherRenderingMixin {
         cancellable = true
     )
     private void onAddParticlesAndSound(ClientWorld world, Camera camera, int weatherRadius, ParticlesMode particlesMode, int tick, CallbackInfo ci) {
-        if (NoRender.getInstance().enable && NoRender.elements.get("Rain")) {
+        if (NoRender.isActive("Rain")) {
             ci.cancel();
         }
     }

@@ -30,7 +30,7 @@ public final class TooltipRegistrar {
       registerModule(SmoothCamera.class, "Сглаживание вращения камеры для плавных движений головы (third-person).");
       registerModule(ItemPhysics.class, "Реалистичное вращение и физика предметов на земле.");
       registerModule(SwingAnimation.class, "Анимация замаха руки: старый стиль, сглаживание, раскачивание, 1.7/1.8/1.9 стили.");
-      registerModule(NoRender.class, "Отключает рендер выбранных элементов: туман, небо, облака, партиклы, эндерменов и др.");
+      registerModule(NoRender.class, "Скрывает огонь, дождь, эффекты освещения и стойки для брони.");
       registerModule(CustomWorld.class, "Единые настройки мира: время суток (пресеты и кастомные тики), погода и FullBright.");
       registerSetting(CustomWorld.class, "Time Mode", "Пресеты времени или Custom для ручной настройки тиков.");
       registerSetting(CustomWorld.class, "Time Enabled", "Подменять время суток на клиенте.");
