@@ -11,7 +11,6 @@ import ru.fluxvisuals.event.EventManager;
 import ru.fluxvisuals.event.impl.EventScreen;
 import ru.fluxvisuals.ui.draggable.DraggableManager;
 import ru.fluxvisuals.ui.fluxgui.util.render.FluxGlassPipeline;
-import ru.fluxvisuals.util.render.animation.AnimationSystem;
 import ru.fluxvisuals.util.render.backends.gl.GlState;
 import ru.fluxvisuals.util.render.core.Renderer2D;
 import ru.fluxvisuals.util.render.text.FontRegistry;
@@ -28,7 +27,14 @@ import ru.fluxvisuals.util.render.text.FontRegistry;
  */
 @Environment(EnvType.CLIENT)
 public final class HudRenderBridge {
+   private static boolean overlayRenderedThisFrame;
+
    private HudRenderBridge() {
+   }
+
+   /** Вызывается один раз за кадр после всех render-pass, чтобы следующий кадр начался чистыми флагами. */
+   public static void endFrame() {
+      overlayRenderedThisFrame = false;
    }
 
    public static void renderHudOverlay(DrawContext context, RenderTickCounter tickCounter) {
@@ -50,6 +56,12 @@ public final class HudRenderBridge {
       if (width <= 0 || height <= 0) {
          return;
       }
+      // InGameHud и ChatScreen могут оба дойти до оверлея в кадре смены экрана.
+      // Рисуем ровно один раз, иначе удваиваются и GUI-проход, и лерпы HUD-элементов.
+      if (overlayRenderedThisFrame) {
+         return;
+      }
+      overlayRenderedThisFrame = true;
 
       // Раньше здесь создавался временный legacy-FBO с текстурой основного кадрбуфера.
       // В 1.21.11 иконки предметов рисуются из отложенной очереди DrawContext уже после
@@ -62,7 +74,8 @@ public final class HudRenderBridge {
       GlState.Snapshot snapshot = GlState.push();
 
       try {
-         AnimationSystem.getInstance().tick();
+         // AnimationSystem тикает один раз за кадр в FluxVisualsClient.onRender().
+         // Повторный тик здесь ускорял анимации и дёргал HUD при открытии чата.
          Renderer2D renderer = FluxVisualsClient.getRenderer();
          if (renderer != null) {
             // Снимок кадра для liquid-glass делает InGameHudMixin на HEAD render,

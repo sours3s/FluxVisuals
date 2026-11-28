@@ -32,6 +32,7 @@ import ru.fluxvisuals.util.render.text.FontObject;
 import ru.fluxvisuals.util.render.text.FontRegistry;
 import ru.fluxvisuals.ui.fluxgui.theme.ThemeManager;
 import ru.fluxvisuals.ui.gui.widget.settings.TooltipRegistrar;
+import ru.fluxvisuals.util.render.HudRenderBridge;
 
 /**
  * Точка входа FluxVisuals (клиент). Чисто клиентская визуальная отрисовка:
@@ -200,6 +201,8 @@ public class FluxVisualsClient implements ClientModInitializer {
 
    public static void onRender() {
       if (modInitialized) {
+         // flipFrame — конец кадра: сбрасываем защиту от двойного HUD-оверлея.
+         HudRenderBridge.endFrame();
          GlState.Snapshot snapshot = GlState.push();
 
          try {

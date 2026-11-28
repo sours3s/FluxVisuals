@@ -24,9 +24,9 @@ public final class GlState {
       try {
          IntBuffer buf4 = stack.mallocInt(4);
          IntBuffer buf1 = stack.mallocInt(1);
-         s.framebuffer = GL11.glGetInteger(36006);
-         s.drawFramebuffer = GL11.glGetInteger(36006);
-         s.readFramebuffer = GL11.glGetInteger(36010);
+         s.framebuffer = GL30.glGetInteger(GL30.GL_FRAMEBUFFER_BINDING);
+         s.drawFramebuffer = GL30.glGetInteger(GL30.GL_DRAW_FRAMEBUFFER_BINDING);
+         s.readFramebuffer = GL30.glGetInteger(GL30.GL_READ_FRAMEBUFFER_BINDING);
          GL11.glGetIntegerv(2978, buf4);
          s.viewport[0] = buf4.get(0);
          s.viewport[1] = buf4.get(1);
@@ -116,9 +116,10 @@ public final class GlState {
          GL11.glDepthMask(s.depthMask);
          GL11.glViewport(s.viewport[0], s.viewport[1], s.viewport[2], s.viewport[3]);
          GL11.glScissor(s.scissorBox[0], s.scissorBox[1], s.scissorBox[2], s.scissorBox[3]);
-         GL30.glBindFramebuffer(36009, s.drawFramebuffer);
-         GL30.glBindFramebuffer(36008, s.readFramebuffer);
-         GL30.glBindFramebuffer(36160, s.framebuffer);
+         // Восстанавливаем read/draw привязки отдельно: glBindFramebuffer(GL_FRAMEBUFFER, ...)
+         // затирает обе и снова даёт рассинхрон в момент смены render-pass.
+         GL30.glBindFramebuffer(GL30.GL_READ_FRAMEBUFFER, s.readFramebuffer);
+         GL30.glBindFramebuffer(GL30.GL_DRAW_FRAMEBUFFER, s.drawFramebuffer);
          if (restoreBuffers) {
             GL11.glReadBuffer(s.readBuffer);
             GL11.glDrawBuffer(s.drawBuffer);
