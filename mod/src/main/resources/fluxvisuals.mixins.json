@@ -44,7 +44,6 @@
     "MaceHelperItemRendererMixin",
     "MaceHelperDrawContextMixin",
     "ItemEntityRendererPhysicsMixin",
-    "ItemRendererPhysicsMixin",
     "ItemRenderStateAccessor",
     "ItemRenderStateLayerAccessor",
     "ItemRenderStateContextAccessor",
