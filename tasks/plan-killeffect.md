@@ -443,4 +443,4 @@ Source spec: запрос пользователя от 26.11.2026 — «сое�
 - [ ] Task 78: Сборка, тег и публикация релиза
   - Acceptance: `test obfuscateJar` зелёный, стабильный обфускированный JAR загружен в релиз `v1.1.7`, размер/SHA256 сверены, локальная копия обновлена, коммит и тег запушены.
   - Verification: `gh release view v1.1.7`; `/api/mod/version` после автосинхронизации `ReleaseSyncService`.
-  - Status: ожидает выполнения.
+  - Status: `test obfuscateJar` зелёный; JAR `114405954` байт, `sha256:e7fe4b0dc3bb267294a48150467030537cc18dcd676431cf1e8db1fedec4b895`; локальная копия в `game/mods` обновлена. Коммит `61253414` и тег `v1.1.7` запушены. GH CLI-токен на время публикации стал невалидным (`HTTP 401`), после device-flow переавторизации релиз создан: https://github.com/sours3s/FluxVisuals/releases/tag/v1.1.7. Ассет `fluxvisuals-1.1.7.jar` загружен; GitHub показывает тот же размер и `sha256:e7fe4b0dc3bb267294a48150467030537cc18dcd676431cf1e8db1fedec4b895`. Появившийся при неудачной попытке черновик удалён. `/api/mod/version` ещё отдаёт `1.1.6` до очередной синхронизации `ReleaseSyncService` (15 минут).
