@@ -9,10 +9,20 @@ import ru.fluxvisuals.module.api.setting.Setting;
 public class ButtonSetting extends Setting {
    public int mode;
    public String description;
+   private final Runnable action;
 
    public ButtonSetting(String name, int mode) {
+      this(name, mode, null);
+   }
+
+   public ButtonSetting(String name, int mode, Runnable action) {
       this.name = name;
       this.mode = mode;
+      this.action = action;
+   }
+
+   public Runnable getAction() {
+      return this.action;
    }
 
    public int get() {

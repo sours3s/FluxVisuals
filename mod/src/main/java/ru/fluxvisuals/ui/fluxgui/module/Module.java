@@ -146,7 +146,14 @@ public class Module {
             };
         }
         if (raw instanceof ru.fluxvisuals.module.api.setting.impl.ButtonSetting s) {
-            return new ActionSetting(s.name, () -> s.mode = s.mode + 1, visible);
+            return new ActionSetting(s.name, () -> {
+                Runnable action = s.getAction();
+                if (action != null) {
+                    action.run();
+                } else {
+                    s.mode = s.mode + 1;
+                }
+            }, visible);
         }
         if (raw instanceof ru.fluxvisuals.module.api.setting.impl.NoneSetting s) {
             return new LabelSetting(s.name != null && !s.name.isBlank() ? s.name : "");

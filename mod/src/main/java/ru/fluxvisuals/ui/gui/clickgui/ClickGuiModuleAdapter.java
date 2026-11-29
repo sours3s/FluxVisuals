@@ -209,7 +209,7 @@ public class ClickGuiModuleAdapter implements ClickGuiModule {
             ru.fluxvisuals.ui.gui.clickgui.setting.ButtonSetting clickGuiSetting = new ru.fluxvisuals.ui.gui.clickgui.setting.ButtonSetting(translationName, translationDesc);
             clickGuiSetting.setVisible(() -> !setting.hidden.get());
             clickGuiSetting.setButtonName(Translation.clearText(bs.description != null ? bs.description : ""));
-            // Note: Runnable from user's setting cannot be directly transferred
+            clickGuiSetting.setRunnable(bs.getAction());
             return clickGuiSetting;
         }
         return null;

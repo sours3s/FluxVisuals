@@ -475,3 +475,68 @@ Source spec: запрос пользователя от 26.11.2026 — «сое�
   - Files: `CritEffect.java`, `Manager.java`, `TooltipRegistrar.java`.
   - Known deviation: внутренний boolean `Critical Effect` донорского порта удалён — включение/выключение модуля идёт через стандартный toggle FluxVisuals; ignore depth подключён через `WorldRenderLayers.POSITION_COLOR_QUADS_NO_DEPTH/LINES_NO_DEPTH`; цветовая интерполяция использует `lerpColor` вместо заглушенного `ColorUtils`.
   - Status: `compileJava` и `build` зелёные; scoped `diff --check` чистый; коммит `a6efadc5` запушен в `origin/master`. Бамп версии и новый релиз не выполнялись; визуальная проверка ожидается.
+
+### Phase 24: Гибридный SwingAnimation
+
+- [x] Task 84: Типизированный каркас с базовыми режимами
+  - Acceptance: вместо строковых сравнений введён `enum`-тип режимов; сила/скорость/обе руки работают; текущий рендер руки и предмета не сломан; HMI не делается.
+  - Verification: `compileJava`, scoped `diff --check`.
+  - Status: старые 15 режимов удалены по прямому указанию пользователя; дефолт `Twist`; хуки и `push/pop` сохранены.
+
+- [x] Task 85: Расширение набора режимов из доноров
+  - Acceptance: тела режимов перенесены из `exclusivesrc1.21.11`, `Kimiko_Fix_Src`, `Nexgen` и `auravisual`; плавность зависит от `swingProgress`, без покадровых накоплений и `System.nanoTime`.
+  - Verification: `compileJava`.
+  - Status: режимы `Off`, `Chop`, `Twist`, `Smooth 2`, `Default`, `Jelly`, `Forward`, `Touch`, `Pander`, `BlockHit`, `Self`, `Self 2`, `Curt`, `Bonk`, `Custom`.
+
+- [ ] Task 86: Редактор анимации, подсказки, конфиг и финальная сборка
+  - Acceptance: добавлен экран редактора для выбранного режима: позиция/поворот/масштаб редактируются и сохраняются, есть сброс к умолчанию; настройки видны в GUI и сохраняются, упоминаний источника нет, бамп/релиз не делается.
+  - Verification: `build`, scoped `diff --check`, коммит и пуш.
+  - Status: `SwingPoseScreen` с 8 слайдерами и Save/Reset готов; скрытые настройки позы и `ButtonSetting` action подключены к обоим ClickGUI. `compileJava` и `build` зелёные; scoped `diff --check` чистый. Ожидают коммита и визуальной проверки в игре.
+
+### Phase 25: HandGlow с градиентом и шейдерами
+
+- [ ] Task 87: Шейдерный конвейер подсветки рук
+  - Acceptance: маска до/после руки, blur и композит через `RenderPipeline`/UBO 1.21.11; основа — `blade`, без чужого hook-фреймворка.
+  - Verification: `compileJava`.
+
+- [ ] Task 88: Цвет, перемешка цветов и градиент
+  - Acceptance: обычный цвет, два цвета с `mix`, анимированный градиент из `SystemDLC`, настройки силы/радиуса/скорости; нет зависимости от чужих тем.
+  - Verification: `compileJava`.
+
+- [ ] Task 89: Хуки рендера, регистрация, сборка
+  - Acceptance: работает в первом лице, не конфликтует с чатом/HUD и Iris; модуль зарегистрирован, подсказки добавлены; релиз не публикуется.
+  - Verification: `build`, scoped `diff --check`, коммит и пуш.
+
+### Phase 26: Несколько стилей HUD
+
+Research note: стиль уже есть в `ui.fluxgui.module.render.Hud` (`Основной` / `Жидкое стекло`, дефолт `Жидкое стекло`); реальная отрисовка — в `ui.fluxgui.client.gui.hud.Hud.panel()`. `Hud.blur HUD` принудительно выключен в `module.impl.visuals.Hud.onRender()`, поэтому `Glass` делать отдельной веткой `FluxGlassPipeline.drawBlurAt`, а не включением blur. Фикс чата держится на `!chatOverlayRendering` в `isLiquidGlassStyle()` и захвате кадра в `InGameHudMixin` — новый стиль обязан повторить guard.
+
+- [ ] Task 90: Переключатель стилей и минимум три режима
+  - Acceptance: настройка стиля с `Classic`, `Glass`, `Liquid Glass`; текущий дефолт и все существующие настройки сохранены; разные режимы реально меняют отрисовку панелей.
+  - Verification: `compileJava`.
+
+- [ ] Task 91: Сохранение фикса чата и шейдерного стекла
+  - Acceptance: при открытом `ChatScreen` не создаётся вложенный `RenderPass`, панели не мерцают; liquid glass использует существующий захват кадра.
+  - Verification: `build`, scoped `diff --check`.
+
+- [ ] Task 92: Подсказки, конфиг и финальная сборка
+  - Acceptance: стиль выбирается в GUI, сохраняется в конфиге, релиз/бамп не делается.
+  - Verification: `build`, scoped `diff --check`, коммит и пуш.
+
+### Phase 27: Общая палитра клиента
+
+Пользователь попросил менять цвет всего клиента прямо в настройках HUD: палитра должна применяться к ClickGUI, HUD, ESP и к стилям HUD.
+
+Research note: в клиенте пять независимых color-систем (`Theme` enum, `ui.fluxgui.theme.ThemeManager`, external `ThemeManager`, static UI-настройки, module `ColorSetting`). Безопасный минимум — 4 `ColorSetting` в `module.impl.visuals.Hud` + тонкий facade `ClientPalette`, точечная подстановка в HUD/ClickGUI/ESP/KillEffect. Per-element override из `HudElementStyleManager` остаётся приоритетнее палитры; `Renderer2D.ColorUtil` не переписываем.
+
+- [ ] Task 93: Источник палитры и настройки в HUD
+  - Acceptance: в `Hud` добавлены цветовые настройки палитры (основной/второй/акцент/фон/текст), они сохраняются в конфиге и доступны извне без прямого обращения к GUI.
+  - Verification: `compileJava`, scoped `diff --check`.
+
+- [ ] Task 94: Применение палитры к ClickGUI, HUD и ESP
+  - Acceptance: смена палитры реально меняет цвета этих трёх систем; существующие настройки стилей не ломаются; новый стиль HUD использует ту же палитру.
+  - Verification: `compileJava`.
+
+- [ ] Task 95: Подсказки, конфиг и финальная сборка
+  - Acceptance: подсказки обновлены, палитра остаётся после перезапуска, релиз/бамп не делается.
+  - Verification: `build`, scoped `diff --check`, коммит и пуш.
