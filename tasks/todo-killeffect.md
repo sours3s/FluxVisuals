@@ -428,4 +428,4 @@ Plan: `tasks/plan-killeffect.md`
 - [x] Task 83: Выделение крит-эффекта из `HitEffect` в самостоятельный модуль
   - Acceptance: `HitEffect` без изменений; отдельный `CritEffect` в `Manager`; душа, волна по блокам, искры и 6 настроек; подсказки на новом классе; релиз/бамп не делать.
   - Files: `mod/src/main/java/ru/fluxvisuals/module/impl/visuals/CritEffect.java`, `Manager.java`, `TooltipRegistrar.java`.
-  - Status: `compileJava` зелёный; ожидают полный `build`, scoped `diff --check` и визуальная проверка; коммит/пуш после проверок.
+  - Status: `compileJava` и полный `build` — `BUILD SUCCESSFUL`; scoped `diff --check` чистый (только предупреждение LF→CRLF у нового файла). Коммит `a6efadc5` запушен в `origin/master`. Визуальная проверка эффекта в игре ожидается; бамп/релиз не делались.

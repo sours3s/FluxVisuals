@@ -473,4 +473,5 @@ Source spec: запрос пользователя от 26.11.2026 — «сое�
   - Acceptance: `HitEffect` сохранён без изменений; новый `CritEffect` зарегистрирован в `Manager`; душа, волна по блокам, искры и 6 настроек перенесены полностью; подсказки перенесены на новый класс; бамп версии и релиз не выполняются.
   - Verification: `compileJava`, полный `build`, scoped `git diff --check`; визуальная проверка в игре.
   - Files: `CritEffect.java`, `Manager.java`, `TooltipRegistrar.java`.
-  - Known deviation: внутренний boolean `Critical Effect` донорского порта удалён — включение/выключение module'а идёт через стандартный toggle FluxVisuals; ignore depth подключён через `WorldRenderLayers.POSITION_COLOR_QUADS_NO_DEPTH/LINES_NO_DEPTH`; цветовая интерполяция использует `lerpColor` вместо заглушенного `ColorUtils`.
+  - Known deviation: внутренний boolean `Critical Effect` донорского порта удалён — включение/выключение модуля идёт через стандартный toggle FluxVisuals; ignore depth подключён через `WorldRenderLayers.POSITION_COLOR_QUADS_NO_DEPTH/LINES_NO_DEPTH`; цветовая интерполяция использует `lerpColor` вместо заглушенного `ColorUtils`.
+  - Status: `compileJava` и `build` зелёные; scoped `diff --check` чистый; коммит `a6efadc5` запушен в `origin/master`. Бамп версии и новый релиз не выполнялись; визуальная проверка ожидается.
