@@ -28,6 +28,7 @@ import ru.fluxvisuals.module.impl.visuals.CritEffect;
 import ru.fluxvisuals.module.impl.visuals.ItemPhysics;
 import ru.fluxvisuals.module.impl.visuals.KillEffect;
 import ru.fluxvisuals.module.impl.visuals.HandEffects;
+import ru.fluxvisuals.module.impl.visuals.HandGlow;
 import ru.fluxvisuals.module.impl.visuals.Friends;
 import ru.fluxvisuals.module.impl.utils.FakePlayer;
 import ru.fluxvisuals.module.impl.utils.LagDetector;
@@ -71,6 +72,7 @@ public class Manager {
       this.module.add(new ItemPhysics());
       this.module.add(new KillEffect());
       this.module.add(new HandEffects());
+      this.module.add(new HandGlow());
       this.module.add(new Friends());
       this.module.add(new ClientSound());
       this.module.add(new HitSound());

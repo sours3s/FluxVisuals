@@ -21,8 +21,10 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 import ru.fluxvisuals.module.impl.visuals.AspectRation;
 import ru.fluxvisuals.module.impl.visuals.CustomFov;
+import ru.fluxvisuals.module.impl.visuals.HandGlow;
 import ru.fluxvisuals.module.impl.visuals.Zoom;
 import ru.fluxvisuals.module.impl.visuals.killeffect.KillEffectCameraState;
+import ru.fluxvisuals.render.handglow.HandGlowRenderer;
 import ru.fluxvisuals.render.motionblur.MotionBlurManager;
 
 @Mixin(GameRenderer.class)
@@ -92,6 +94,22 @@ public abstract class GameRendererMixin {
    @Inject(require = 0, method = "renderHand", at = @At("HEAD"))
    private void fluxvisuals$motionBlurApply(float tickDelta, boolean hand, Matrix4f projection, CallbackInfo ci) {
       MotionBlurManager.INSTANCE.applyMotionBlurBeforeHands();
+   }
+
+   /** Shader hand glow: snapshot -> vanilla hands -> mask -> gradient. */
+   @WrapOperation(
+         require = 0,
+         method = "renderWorld",
+         at = @At(value = "INVOKE",
+               target = "Lnet/minecraft/client/render/GameRenderer;renderHand(FZLorg/joml/Matrix4f;)V")
+   )
+   private void fluxvisuals$handGlow(float tickDelta, boolean hand, Matrix4f projection,
+         Operation<Void> original) {
+      if (!HandGlow.isActive()) {
+         original.call(tickDelta, hand, projection);
+         return;
+      }
+      HandGlowRenderer.getInstance().render(() -> original.call(tickDelta, hand, projection));
    }
 
    @Inject(method = "tick", at = @At("HEAD"))

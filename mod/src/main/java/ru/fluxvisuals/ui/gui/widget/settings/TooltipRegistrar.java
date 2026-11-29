@@ -16,6 +16,7 @@ import ru.fluxvisuals.module.impl.visuals.HUD.*;
 public final class TooltipRegistrar {
    public static void registerAll() {
       // === Visuals ===
+      registerModule(HandGlow.class, "Shader-based first-person hand glow: Fill/Outline/Glow, Plasma, Glass, flame trail and a two-colour animated gradient.");
       registerModule(HandEffects.class, "Эффекты руки: стекло, свечение, контуры (Frame/Outline) и анимации Wave/Glitch/Chromatic/Pulse.");
       registerModule(BlockOutline.class, "Подсвечивает целевой блок контуром, заливкой или обоим вместе. Работает не сквозь стены.");
       registerModule(GlowCubes.class, "Светящиеся кубы вокруг игрока с анимацией появления/исчезновения и эффектом свечения.");
@@ -56,6 +57,26 @@ public final class TooltipRegistrar {
       registerModule(ChatSounds.class, "Звуки для чата: сообщения, приватные, упоминания, команды.");
 
       // === Settings descriptions ===
+      // HandGlow
+      registerSetting(HandGlow.class, "Effects", "Какие слои рисовать: Fill, Outline и Glow.");
+      registerSetting(HandGlow.class, "Color Mode", "Custom — свой цвет; Theme — акцент темы клиента.");
+      registerSetting(HandGlow.class, "Color", "Основной цвет свечения и заливки.");
+      registerSetting(HandGlow.class, "Fill Opacity", "Непрозрачность заливки руки.");
+      registerSetting(HandGlow.class, "Fill Type", "Glass — стекло с захватом сцены, Solid — сплошной цвет, Plasma — шумовая плазма.");
+      registerSetting(HandGlow.class, "Plasma Speed", "Скорость движения плазмы.");
+      registerSetting(HandGlow.class, "Glass Blur", "Размытие сцены под стеклянной рукой.");
+      registerSetting(HandGlow.class, "Mirror", "Отзеркаливать захваченную сцену в стекле.");
+      registerSetting(HandGlow.class, "Glow Radius", "Радиус размытия маски свечения.");
+      registerSetting(HandGlow.class, "Glow Strength", "Сила внешнего свечения.");
+      registerSetting(HandGlow.class, "Flame", "Добавить накопление огня по кадрам.");
+      registerSetting(HandGlow.class, "Flame Speed", "Скорость движения пламени.");
+      registerSetting(HandGlow.class, "Flame Trail", "Длина следа пламени.");
+      registerSetting(HandGlow.class, "Outline Thickness", "Толщина контура руки.");
+      registerSetting(HandGlow.class, "Both Hands", "Подсвечивать обе руки, а не только основную.");
+      registerSetting(HandGlow.class, "Gradient", "Перемешка основного и второго цвета по высоте.");
+      registerSetting(HandGlow.class, "Second Color", "Второй цвет градиента.");
+      registerSetting(HandGlow.class, "Gradient Speed", "Скорость покачивания градиента.");
+
       // HandEffects
       registerSetting(HandEffects.class, "Enabled", "Включить эффект руки.");
       registerSetting(HandEffects.class, "Mode", "Glass — стеклянный куб, Glow — свечение, Frame — контур куба, Ghost — все три вместе; Wave/Glitch/Chromatic/Outline/Pulse — анимированные эффекты.");
