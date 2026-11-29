@@ -20,6 +20,7 @@ public final class TooltipRegistrar {
       registerModule(BlockOutline.class, "Подсвечивает целевой блок контуром, заливкой или обоим вместе. Работает не сквозь стены.");
       registerModule(GlowCubes.class, "Светящиеся кубы вокруг игрока с анимацией появления/исчезновения и эффектом свечения.");
       registerModule(HitEffect.class, "Эффект волны при попадании по сущности. Рисует расширяющееся кольцо в точке попадания.");
+      registerModule(CritEffect.class, "Крит-удар по игроку: поднимающаяся душа, волна по блокам и искры.");
       registerModule(KillEffect.class, "Кастомные эффекты при убийстве: луч, душа, осколки, тьма, шипы и scan.");
       registerModule(JumpCircle.class, "Красивые кольца/эффекты при прыжке: Pulse, Spiral, Nova, Blocks (подсветка блоков).");
       registerModule(ESP.class, "Лейблы над игроками и предметами: имя, здоровье, дистанция, экипировка и эффекты.");
@@ -85,6 +86,14 @@ public final class TooltipRegistrar {
       registerSetting(HitEffect.class, "Duration", "Длительность эффекта в мс.");
       registerSetting(HitEffect.class, "Max Radius", "Максимальный радиус волны.");
       registerSetting(HitEffect.class, "Segments", "Количество сегментов круга (качество).");
+
+      // CritEffect
+      registerSetting(CritEffect.class, "Crit Color", "Цвет души, волны и искр крит-эффекта.");
+      registerSetting(CritEffect.class, "Life time", "Время жизни крит-эффекта (значение × 50 мс).");
+      registerSetting(CritEffect.class, "Rise", "Высота подъёма души.");
+      registerSetting(CritEffect.class, "Pulse radius", "Радиус волны по блокам.");
+      registerSetting(CritEffect.class, "Filled", "Заливать модель души.");
+      registerSetting(CritEffect.class, "Ignore depth", "Рисовать крит-эффект сквозь стены.");
 
       // KillEffect
       registerSetting(KillEffect.class, "Effect Type", "Тип эффекта: Beam, Sky Beam, Soul, Shatter, Darkness, Spike Abduction, Body Particles или Scan.");

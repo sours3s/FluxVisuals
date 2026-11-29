@@ -421,4 +421,11 @@ Plan: `tasks/plan-killeffect.md`
 
 - [ ] Task 82: Визуальная проверка зума и HUD пользователем
   - Acceptance: плавный зум клавишей/колесом, хотбар и ctrl+колесо работают, HUD в чате не мерцает.
-  - Status: изменения не закоммичены, не вошли в `v1.1.7`; новый релиз только после подтверждения.
+  - Status: изменения закоммичены `29b346e8` и запушены в `origin/master`, но не вошли в `v1.1.7`; новый релиз только после подтверждения.
+
+## Phase 23: Отдельный модуль Crit Effect
+
+- [x] Task 83: Выделение крит-эффекта из `HitEffect` в самостоятельный модуль
+  - Acceptance: `HitEffect` без изменений; отдельный `CritEffect` в `Manager`; душа, волна по блокам, искры и 6 настроек; подсказки на новом классе; релиз/бамп не делать.
+  - Files: `mod/src/main/java/ru/fluxvisuals/module/impl/visuals/CritEffect.java`, `Manager.java`, `TooltipRegistrar.java`.
+  - Status: `compileJava` зелёный; ожидают полный `build`, scoped `diff --check` и визуальная проверка; коммит/пуш после проверок.

@@ -24,6 +24,7 @@ import ru.fluxvisuals.module.impl.visuals.SkinManager;
 import ru.fluxvisuals.module.impl.visuals.MenuSettingsModule;
 import ru.fluxvisuals.module.impl.visuals.BlockOutline;
 import ru.fluxvisuals.module.impl.visuals.HitEffect;
+import ru.fluxvisuals.module.impl.visuals.CritEffect;
 import ru.fluxvisuals.module.impl.visuals.ItemPhysics;
 import ru.fluxvisuals.module.impl.visuals.KillEffect;
 import ru.fluxvisuals.module.impl.visuals.HandEffects;
@@ -66,6 +67,7 @@ public class Manager {
       this.module.add(new MenuSettingsModule());
       this.module.add(new BlockOutline());
       this.module.add(new HitEffect());
+      this.module.add(new CritEffect());
       this.module.add(new ItemPhysics());
       this.module.add(new KillEffect());
       this.module.add(new HandEffects());
