@@ -440,12 +440,29 @@ Source spec: запрос пользователя от 26.11.2026 — «сое�
   - Files: `mod/gradle.properties`, `ChangelogPanel.java`, `release_notes.md`.
   - Status: готово к сборке.
 
-- [ ] Task 78: Сборка, тег и публикация релиза
+- [x] Task 78: Сборка, тег и публикация релиза
   - Acceptance: `test obfuscateJar` зелёный, стабильный обфускированный JAR загружен в релиз `v1.1.7`, размер/SHA256 сверены, локальная копия обновлена, коммит и тег запушены.
   - Verification: `gh release view v1.1.7`; `/api/mod/version` после автосинхронизации `ReleaseSyncService`.
   - Status: `test obfuscateJar` зелёный; JAR `114405954` байт, `sha256:e7fe4b0dc3bb267294a48150467030537cc18dcd676431cf1e8db1fedec4b895`; локальная копия в `game/mods` обновлена. Коммит `61253414`, тег `v1.1.7` и коммит статусов `91153def` запушены. GH CLI-токен на время публикации стал невалидным (`HTTP 401`), после device-flow переавторизации релиз создан: https://github.com/sours3s/FluxVisuals/releases/tag/v1.1.7. Ассет `fluxvisuals-1.1.7.jar` загружен; GitHub показывает тот же размер и `sha256:e7fe4b0dc3bb267294a48150467030537cc18dcd676431cf1e8db1fedec4b895`. Появившийся при неудачной попытке черновик удалён. Корень текущей проблемы: аккаунт `sours3s` помечен GitHub (`This account is flagged, and therefore cannot authorize a third party application`); анонимные страницы/git/ассеты отвечают 404/401, публичный REST-список релизов пуст, хотя GraphQL с `orderBy` видит релизы. Видимость принудительно возвращена в `public`, но доступ не восстановлен. `/api/mod/version` остаётся `1.1.6`, лоадер получает 404 при скачивании.
 
-- [ ] Task 79: Восстановление аккаунта GitHub `sours3s`
+- [x] Task 79: Восстановление аккаунта GitHub `sours3s`
   - Acceptance: GitHub снимает флаг, профиль/репозиторий/релизы снова публично доступны, прямые ссылки на ассеты отвечают 200, `/api/mod/version` подхватывает `1.1.7`, лоадер запускается без 404.
   - Verification: `gh release view v1.1.7`; анонимный `curl` на JAR; `/api/mod/version`; повторный запуск через loader `v1.0.19`.
-  - Status: в браузере пользователя отправлен reinstatement-тикет GitHub Support **#5073263** (тема, GitHub, `sours3s, FluxVisuals`, причина «profile/contributions not visible», тип `normal`); после автоответа отправлены username, примерная локация (Ukraine / Europe-Kyiv), email `dreidteu@gmail.com` и контекст про 404. Ожидается ответ support; сервер/лоадер и URL не менялись.
+  - Status: в браузере пользователя отправлен reinstatement-тикет GitHub Support **#5073263** (тема, GitHub, `sours3s, FluxVisuals`, причина «profile/contributions not visible», тип `normal`); после автоответа отправлены username, примерная локация (Ukraine / Europe-Kyiv), email `dreidteu@gmail.com` и контекст про 404. Доступ восстановлен без ответа support: репозиторий, страница релиза, anonymous git и ассет отвечают `200`, REST `/releases` снова показывает `v1.1.7`, `v1.0.19-loader`; `/api/mod/version` отдаёт `version=1.1.7`, `loaderVersion=1.0.19`. Публичное скачивание JAR сверено по размеру и SHA256; пользователь подтвердил запуск Minecraft. Тикет #5073263 остаётся открытым, новых внешних действий не предпринималось.
+
+## Phase 22: Плавный зум колесом и устранение мерцания HUD в чате
+
+- [x] Task 80: Переработка Zoom — плавный зум и управление колесом мыши
+  - Acceptance: удержание клавиши включает плавный зум, колесо меняет силу зума без резких скачков, возврат к исходному FOV плавный; ctrl+колесо и прокрутка вниз при выключенном зуме не перехватываются; `compileJava`/`build` зелёные.
+  - Verification: `./gradlew.bat compileJava`, `./gradlew.bat build`; scoped `git diff --check` по изменённым Java-файлам; ручная проверка в игре.
+  - Status: добавлены `Wheel Step`, целевой множитель и состояние зума колесом; `getCurrentFov()` интерполирует к цели; `MouseScrollEvent` не отменяется для ctrl+колеса и для прокрутки вниз без активного зума. `compileJava` и `build` — `BUILD SUCCESSFUL`, scoped `diff --check` чистый. Ожидается визуальная проверка пользователем.
+
+- [x] Task 81: Устранение мерцания HUD при открытом чате
+  - Acceptance: при открытом `ChatScreen` не создаётся вложенный `RenderPass` жидкого стекла для HUD, панели чата не мерцают; оверлей HUD рисуется один раз за кадр.
+  - Verification: `compileJava`/`build`; scoped `git diff --check`; ручная проверка с открытым чатом при включённом liquid glass/blur.
+  - Status: в `HudRenderBridge` выставлен флаг `chatOverlayRendering` на время оверлея в чате; `Hud.isLiquidGlassStyle()` возвращает `false` под этим флагом; `InGameHudMixin` пропускает `captureHudFrame()` при открытом чате. `compileJava` и `build` — `BUILD SUCCESSFUL`. Ожидается визуальная проверка пользователем.
+
+- [ ] Task 82: Визуальная проверка зума и HUD пользователем
+  - Acceptance: пользователь подтверждает плавный зум клавишей и колесом, корректный выбор слота и масштабирование HUD ctrl+колесом, отсутствие мерцания HUD/чата.
+  - Verification: ручной запуск через loader `v1.0.19` с текущей сборкой; бамп версии/новый релиз — только после отдельного подтверждения.
+  - Status: изменения ещё не закоммичены и не вошли в релиз `v1.1.7`; ожидается обратная связь из игры.

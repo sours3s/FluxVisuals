@@ -32,7 +32,10 @@ public class InGameHudMixin {
               : null;
         boolean liquidGlass = FluxVisualsClient.get != null
               && ru.fluxvisuals.ui.fluxgui.module.render.Hud.isLiquidGlassStyle();
-        if (FluxVisualsClient.isModInitialized() && hudModule != null && hudModule.enable
+        // В открытом чате HUD рисуется внутри GUI-прохода; лишний blit стекла
+        // попадает в источник стекла и заставляет панели мерцать.
+        boolean chatOpen = MinecraftClient.getInstance().currentScreen instanceof ChatScreen;
+        if (!chatOpen && FluxVisualsClient.isModInitialized() && hudModule != null && hudModule.enable
               && (liquidGlass || Hud.blur.get("HUD"))) {
             FluxGlassPipeline.captureHudFrame();
         }

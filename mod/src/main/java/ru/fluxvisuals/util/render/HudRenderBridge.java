@@ -10,6 +10,7 @@ import ru.fluxvisuals.client.FluxVisualsClient;
 import ru.fluxvisuals.event.EventManager;
 import ru.fluxvisuals.event.impl.EventScreen;
 import ru.fluxvisuals.ui.draggable.DraggableManager;
+import ru.fluxvisuals.ui.fluxgui.module.render.Hud;
 import ru.fluxvisuals.ui.fluxgui.util.render.FluxGlassPipeline;
 import ru.fluxvisuals.util.render.backends.gl.GlState;
 import ru.fluxvisuals.util.render.core.Renderer2D;
@@ -72,6 +73,12 @@ public final class HudRenderBridge {
       GL11.glDisable(2929);
       GL11.glEnable(3042);
       GlState.Snapshot snapshot = GlState.push();
+      // ChatScreen.render уже внутри GUI-прохода: вложенный RenderPass жидкого стекла
+      // перерисовывает панели чата и даёт мерцание. На время оверлея используем обычный стиль.
+      boolean chatOverlay = client.currentScreen instanceof net.minecraft.client.gui.screen.ChatScreen;
+      if (chatOverlay) {
+         Hud.setChatOverlayRendering(true);
+      }
 
       try {
          // AnimationSystem тикает один раз за кадр в FluxVisualsClient.onRender().
@@ -98,6 +105,9 @@ public final class HudRenderBridge {
             }
          }
       } finally {
+         if (chatOverlay) {
+            Hud.setChatOverlayRendering(false);
+         }
          // Возвращаем состояние GL, включая привязку кадрбуфера (это чинит иконки),
          // но НЕ трогаем read/draw buffer: в 1.21.11 это ломает последующий GUI-проход
          // и даёт чёрный экран с жирным текстом.

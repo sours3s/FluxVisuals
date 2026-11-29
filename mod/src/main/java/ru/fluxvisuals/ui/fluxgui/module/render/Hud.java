@@ -37,11 +37,18 @@ public final class Hud {
     public static final BooleanSetting inventory = new BooleanSetting("Инвентарь", true);
     public static final BooleanSetting mediaPlayer = new BooleanSetting("Медиаплеер", false);
 
+    /** HUD в открытом чате рисуется внутри GUI-прохода: вложенный RenderPass стекла даёт мерцание. */
+    private static boolean chatOverlayRendering;
+
     private Hud() {
     }
 
+    public static void setChatOverlayRendering(boolean value) {
+        chatOverlayRendering = value;
+    }
+
     public static boolean isLiquidGlassStyle() {
-        return hudStyle.is(STYLE_LIQUID_GLASS);
+        return !chatOverlayRendering && hudStyle.is(STYLE_LIQUID_GLASS);
     }
 
     public static void setHudStyle(String style) {
