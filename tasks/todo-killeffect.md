@@ -436,17 +436,19 @@ Plan: `tasks/plan-killeffect.md`
   - Status: `SwingAnimationType` с типизированным `SwingContext`; старые 15 режимов удалены по указанию пользователя, дефолт `Twist`; хуки и `push/pop` не тронуты. `compileJava` зелёный.
 - [x] Task 85: Расширение набора режимов из доноров
   - Status: 14 новых режимов (`Off`, `Chop`, `Twist`, `Smooth 2`, `Default`, `Jelly`, `Forward`, `Touch`, `Pander`, `BlockHit`, `Self`, `Self 2`, `Curt`, `Bonk`) + `Custom`; тела перенесены без покадровых накоплений и `System.nanoTime`.
-- [ ] Task 86: Редактор анимации, подсказки, конфиг и финальная сборка
-  - Status: редактор `SwingPoseScreen` добавлен: 8 слайдеров, Save/Reset, скрытые настройки позы сохраняются через `Module.save`, кнопка открытия работает в обоих ClickGUI через `ButtonSetting` action. `compileJava` и `build` зелёные; scoped `diff --check` чистый (только LF→CRLF у новых файлов). Ожидают коммит и визуальная проверка; бамп/релиз не делать.
+- [x] Task 86: Редактор анимации, подсказки, конфиг и финальная сборка
+  - Status: редактор `SwingPoseScreen` добавлен: 8 слайдеров, Save/Reset, скрытые настройки позы сохраняются через `Module.save`, кнопка открытия работает в обоих ClickGUI через `ButtonSetting` action. `compileJava` и `build` зелёные; scoped `diff --check` чистый (только LF→CRLF у новых файлов). Коммит `680ff0e5` запушен в `origin/master`; визуальная проверка в игре ожидается; бамп/релиз не делать.
 
 ## Phase 25: HandGlow с градиентом и шейдерами
 
-- [ ] Task 87: Шейдерный конвейер подсветки рук
-  - Status: ожидает анализа постпроцессинга и донора `blade`.
-- [ ] Task 88: Цвет, перемешка цветов и градиент
-  - Status: ожидает Task 87.
-- [ ] Task 89: Хуки рендера, регистрация, сборка
-  - Status: ожидает Task 88; релиз не публиковать.
+- [x] Task 87: Шейдерный конвейер подсветки рук
+  - Status: 11 шейдеров портированы в `assets/fluxvisuals/shaders/post/` (`hand_mask`, `hand_mask_smooth`, `hand_blur_down/up`, `hand_fill`, `hand_plasma`, `hand_glass`, `hand_outline`, `hand_halo`, `hand_trail`, `hand_glow`). `HandGlowRenderer` строит пайплайны через `RenderPipeline` и UBO 1.21.11: snapshot color/depth до и после руки → маска → smooth → Kawase-подобные blur mips → fill/glass/plasma/outline/glow/trail. Имена сэмплеров и std140-блоков сверены с шейдерами; `compileJava` зелёный.
+
+- [x] Task 88: Цвет, перемешка цветов и градиент
+  - Status: модуль `HandGlow` с 18 настройками (`Effects`, `Color Mode`, `Color`, `Fill Opacity`, `Fill Type`, `Plasma Speed`, `Glass Blur`, `Mirror`, `Glow Radius`, `Glow Strength`, `Flame`, `Flame Speed`, `Flame Trail`, `Outline Thickness`, `Both Hands`, `Gradient`, `Second Color`, `Gradient Speed`). Градиент и анимированная перемешка двух цветов перенесены из `player_outline_blit.fsh`/`player_outline_blur.fsh` SystemDLC; пламя и trail — из Blade; режим `Theme` использует акцент темы клиента.
+
+- [x] Task 89: Хуки рендера, регистрация, сборка
+  - Status: `@WrapOperation` на `GameRenderer.renderHand` внутри `renderWorld` в `GameRendererMixin`; guard first-person, `IrisCompat.shadersActive()`, panorama, активный `MotionBlur`, player/world и framebuffer. Эффект рисуется строго до HUD, без `blitToScreen`. Модуль зарегистрирован в `Manager`, подсказки добавлены в `TooltipRegistrar`. `compileJava` и полный `build` — `BUILD SUCCESSFUL`; scoped `git diff --check` чистый; коммит `60b0f704` запушен в `origin/master`. Релиз и бамп версии не делались; визуальная проверка ожидается.
 
 ## Phase 26: Несколько стилей HUD
 

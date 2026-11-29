@@ -491,21 +491,24 @@ Source spec: запрос пользователя от 26.11.2026 — «сое�
 - [ ] Task 86: Редактор анимации, подсказки, конфиг и финальная сборка
   - Acceptance: добавлен экран редактора для выбранного режима: позиция/поворот/масштаб редактируются и сохраняются, есть сброс к умолчанию; настройки видны в GUI и сохраняются, упоминаний источника нет, бамп/релиз не делается.
   - Verification: `build`, scoped `diff --check`, коммит и пуш.
-  - Status: `SwingPoseScreen` с 8 слайдерами и Save/Reset готов; скрытые настройки позы и `ButtonSetting` action подключены к обоим ClickGUI. `compileJava` и `build` зелёные; scoped `diff --check` чистый. Ожидают коммита и визуальной проверки в игре.
+  - Status: `SwingPoseScreen` с 8 слайдерами и Save/Reset готов; скрытые настройки позы и `ButtonSetting` action подключены к обоим ClickGUI. `compileJava` и `build` зелёные; scoped `diff --check` чистый. Коммит `680ff0e5` запушен; визуальная проверка в игре ожидается.
 
 ### Phase 25: HandGlow с градиентом и шейдерами
 
-- [ ] Task 87: Шейдерный конвейер подсветки рук
+- [x] Task 87: Шейдерный конвейер подсветки рук
   - Acceptance: маска до/после руки, blur и композит через `RenderPipeline`/UBO 1.21.11; основа — `blade`, без чужого hook-фреймворка.
   - Verification: `compileJava`.
+  - Status: 11 шейдеров и `HandGlowRenderer` с GpuTexture-таргетами, маской, blur mips и всеми композит-ветками; имена сэмплеров/UBO сверены, `compileJava` зелёный.
 
-- [ ] Task 88: Цвет, перемешка цветов и градиент
+- [x] Task 88: Цвет, перемешка цветов и градиент
   - Acceptance: обычный цвет, два цвета с `mix`, анимированный градиент из `SystemDLC`, настройки силы/радиуса/скорости; нет зависимости от чужих тем.
   - Verification: `compileJava`.
+  - Status: модуль `HandGlow` с 18 настройками; градиент из SystemDLC, пламя/trail из Blade, режим `Theme` через акцент клиента.
 
-- [ ] Task 89: Хуки рендера, регистрация, сборка
+- [x] Task 89: Хуки рендера, регистрация, сборка
   - Acceptance: работает в первом лице, не конфликтует с чатом/HUD и Iris; модуль зарегистрирован, подсказки добавлены; релиз не публикуется.
   - Verification: `build`, scoped `diff --check`, коммит и пуш.
+  - Status: `@WrapOperation` в `GameRendererMixin` на `renderHand` из `renderWorld`, guards готовы; `Manager` и `TooltipRegistrar` обновлены; `compileJava`/`build` зелёные, scoped `diff --check` чистый; коммит `60b0f704` запушен. Визуальная проверка и новый релиз — только после подтверждения.
 
 ### Phase 26: Несколько стилей HUD
 
