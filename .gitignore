@@ -7,3 +7,21 @@ mod/bin/
 *.exe
 *.log
 *.zip
+
+# .NET build artifacts
+**/bin/
+**/obj/
+**/publish/
+**/publish-*/
+*.pdb
+*.db
+
+# Артефакты публикации, попавшие внутрь проекта (рекурсивные deploy/…/deploy)
+AuthServer/deploy/**/deploy/
+dist/
+
+# Java/Gradle
+.gradle/
+build/
+**/publish*/
+artifacts/
