@@ -25,14 +25,14 @@
       "ru/fluxvisuals/mixin/**"
     ],
     "controllableRandom": true,
-    "baseSeed": "fluxvisuals-1.0.24",
+    "baseSeed": "fluxvisuals-1.1.8",
     "missingCheck": false,
     "compressionLevel": 6
   },
   "transformers": [
     {
       "name": "ReflectionSupport",
-      "enabled": false,
+      "enabled": true,
       "config": {
         "type": "net.spartanb312.grunteon.obfuscator.process.transformers.other.ReflectionSupport.Config",
         "classLiterals": true,
@@ -49,6 +49,33 @@
         "sourceFiles": "Remove",
         "lineNumbers": true,
         "sourceNames": [""]
+      }
+    },
+    {
+      "name": "ControlflowFlattening",
+      "enabled": true,
+      "config": {
+        "type": "net.spartanb312.grunteon.obfuscator.process.transformers.controlflow.ControlflowFlattening.Config",
+        "verifyBytecode": true,
+        "includeConstructors": false,
+        "includeExceptionBlocks": false
+      }
+    },
+    {
+      "name": "NumberBasicEncrypt",
+      "enabled": true,
+      "config": {
+        "type": "net.spartanb312.grunteon.obfuscator.process.transformers.encrypt.number.NumberBasicEncrypt.Config"
+      }
+    },
+    {
+      "name": "StringArrayedEncrypt",
+      "enabled": false,
+      "config": {
+        "type": "net.spartanb312.grunteon.obfuscator.process.transformers.encrypt.string.StringArrayedEncrypt.Config",
+        "carray": true,
+        "invokeDynamics": true,
+        "nativeCandidate": false
       }
     },
     {
