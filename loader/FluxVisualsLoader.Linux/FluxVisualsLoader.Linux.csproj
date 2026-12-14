@@ -4,24 +4,20 @@
     <TargetFramework>net10.0</TargetFramework>
     <Nullable>enable</Nullable>
     <ImplicitUsings>enable</ImplicitUsings>
-    <RootNamespace>FluxVisualsLoader</RootNamespace>
     <AssemblyName>FluxVisualsLoader.Linux</AssemblyName>
   </PropertyGroup>
-
   <ItemGroup>
-    <PackageReference Include="Avalonia" Version="11.3.9" />
-    <PackageReference Include="Avalonia.Desktop" Version="11.3.9" />
-    <PackageReference Include="Avalonia.Themes.Fluent" Version="11.3.9" />
+    <PackageReference Include="GtkSharp" Version="3.24.24.95" />
+    <PackageReference Include="WebkitGtkSharp4" Version="4.22.4.26327" />
     <PackageReference Include="System.Management" Version="10.0.0" />
-    <PackageReference Include="WebView.Avalonia" Version="11.0.0.1" />
-    <PackageReference Include="WebView.Avalonia.Desktop" Version="11.0.0.1" />
-    <PackageReference Include="WebView.Avalonia.Linux" Version="11.0.0.1" />
   </ItemGroup>
-
   <ItemGroup>
     <Compile Include="../Core/*.cs" Link="Core/%(Filename)%(Extension)" />
   </ItemGroup>
-
+  <ItemGroup>
+    <Compile Remove="*.axaml.cs" />
+    <Compile Remove="App.axaml.cs" />
+  </ItemGroup>
   <ItemGroup>
     <Content Include="../Web/**/*" Link="Web/%(RecursiveDir)%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
