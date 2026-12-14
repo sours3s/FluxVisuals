@@ -190,28 +190,49 @@ public static class AuthService
     {
         try
         {
-            // Stable HWID: Motherboard + BIOS + CPU ID
-            var sb = new StringBuilder();
-            using (var searcher = new System.Management.ManagementObjectSearcher("SELECT SerialNumber FROM Win32_BaseBoard"))
+            if (OperatingSystem.IsLinux())
             {
-                foreach (var obj in searcher.Get()) sb.Append(obj["SerialNumber"]?.ToString() ?? "");
-            }
-            using (var searcher = new System.Management.ManagementObjectSearcher("SELECT ProcessorId FROM Win32_Processor"))
-            {
-                foreach (var obj in searcher.Get()) sb.Append(obj["ProcessorId"]?.ToString() ?? "");
-            }
-            using (var searcher = new System.Management.ManagementObjectSearcher("SELECT SerialNumber FROM Win32_BIOS"))
-            {
-                foreach (var obj in searcher.Get()) sb.Append(obj["SerialNumber"]?.ToString() ?? "");
+                var parts = new[]
+                {
+                    "/sys/class/dmi/id/product_uuid",
+                    "/sys/class/dmi/id/board_serial",
+                    "/sys/class/dmi/id/product_serial",
+                    "/etc/machine-id"
+                };
+                var sb = new StringBuilder();
+                foreach (var path in parts)
+                {
+                    if (File.Exists(path)) sb.Append(File.ReadAllText(path).Trim());
+                }
+                if (sb.Length == 0)
+                    sb.Append(Environment.MachineName).Append(Environment.OSVersion.Version);
+                var hash = System.Security.Cryptography.SHA256.HashData(Encoding.UTF8.GetBytes(sb.ToString()));
+                return Convert.ToHexString(hash)[..32];
             }
 
-            var hash = System.Security.Cryptography.SHA256.HashData(Encoding.UTF8.GetBytes(sb.ToString()));
-            var hwid = Convert.ToHexString(hash)[..32];
-            return hwid;
+            if (OperatingSystem.IsWindows())
+            {
+                var sb = new StringBuilder();
+                using (var searcher = new System.Management.ManagementObjectSearcher("SELECT SerialNumber FROM Win32_BaseBoard"))
+                    foreach (var obj in searcher.Get()) sb.Append(obj["SerialNumber"]?.ToString() ?? "");
+                using (var searcher = new System.Management.ManagementObjectSearcher("SELECT ProcessorId FROM Win32_Processor"))
+                    foreach (var obj in searcher.Get()) sb.Append(obj["ProcessorId"]?.ToString() ?? "");
+                using (var searcher = new System.Management.ManagementObjectSearcher("SELECT SerialNumber FROM Win32_BIOS"))
+                    foreach (var obj in searcher.Get()) sb.Append(obj["SerialNumber"]?.ToString() ?? "");
+
+                var hash = System.Security.Cryptography.SHA256.HashData(Encoding.UTF8.GetBytes(sb.ToString()));
+                return Convert.ToHexString(hash)[..32];
+            }
+
+            var macHash = System.Security.Cryptography.SHA256.HashData(
+                Encoding.UTF8.GetBytes(Environment.MachineName + Environment.OSVersion));
+            return Convert.ToHexString(macHash)[..32];
         }
         catch
         {
-            return Environment.MachineName + Environment.OSVersion.Version;
+            var fallback = System.Security.Cryptography.SHA256.HashData(
+                Encoding.UTF8.GetBytes(Environment.MachineName + Environment.OSVersion));
+            return Convert.ToHexString(fallback)[..32];
         }
     }
 }

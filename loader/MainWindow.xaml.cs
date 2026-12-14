@@ -7,7 +7,7 @@ using Microsoft.Win32;
 
 namespace FluxVisualsLoader;
 
-public partial class MainWindow : Window
+public partial class MainWindow : Window, Core.IPlatformWindow
 {
     private Core.CoreBackend _backend = null!;
     private string? _webDir;
@@ -219,10 +219,16 @@ public partial class MainWindow : Window
         e.Handled = true;
     }
 
+    public void Invoke(Action action) => Dispatcher.Invoke(action);
+
+    public new void Close() => base.Close();
+
     public void Minimize() => WindowState = WindowState.Minimized;
 
     public void ToggleMaximize()
         => WindowState = WindowState == WindowState.Maximized ? WindowState.Normal : WindowState.Maximized;
+
+    public string? PickFolder() => PickFolder(null, "Выберите папку");
 
     public string? PickFolder(string? initialDir = null, string title = "Выберите папку")
     {
@@ -242,7 +248,7 @@ public partial class MainWindow : Window
     }
 
     /// <summary>Файловый диалог для выбранной вкладки. Выбор «архив/папка» делается внутри WebView.</summary>
-    public string? PickAddFile(string type, string initialDir, string mode = "file")
+    public string? PickAddFile(string type, string? initialDir, string mode = "file")
     {
         string typeName = type switch
         {
@@ -254,7 +260,7 @@ public partial class MainWindow : Window
 
         if (mode == "folder" && (type is "shader" or "resourcepack"))
         {
-            if (!Directory.Exists(initialDir)) Directory.CreateDirectory(initialDir);
+            if (!string.IsNullOrWhiteSpace(initialDir) && !Directory.Exists(initialDir)) Directory.CreateDirectory(initialDir);
             return PickFolder(initialDir, "Выберите папку: " + typeName);
         }
 

@@ -8,7 +8,9 @@ import java.io.InputStreamReader;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.util.ArrayList;
+import java.util.HashSet;
 import java.util.List;
+import java.util.Set;
 import net.fabricmc.api.EnvType;
 import net.fabricmc.api.Environment;
 import net.minecraft.client.MinecraftClient;
@@ -18,7 +20,7 @@ import ru.fluxvisuals.client.FluxVisualsClient;
 public class FriendManager {
     public static MinecraftClient mc = MinecraftClient.getInstance();
     public static final List<Friend> friends = new ArrayList<>();
-    public static final File file = new File(FluxVisualsClient.get.root + "\\configs", "friend.cfg");
+    public static final File file = new File(new File(FluxVisualsClient.get.root, "configs"), "friend.cfg");
 
     public static void init() {
         try {
@@ -46,6 +48,30 @@ public class FriendManager {
         return friends.stream().filter(isFriend -> isFriend.getName().equalsIgnoreCase(friend)).findFirst().get();
     }
 
+    public void setAlias(String name, String alias) {
+        Friend friend = friends.stream()
+              .filter(item -> item.getName().equalsIgnoreCase(name))
+              .findFirst()
+              .orElse(null);
+        if (friend != null) {
+            friend.setAlias(alias);
+            this.updateFile();
+        }
+    }
+
+    public static String getAlias(String friend) {
+        if (friend == null) {
+            return "SystemFriend";
+        }
+        for (Friend item : friends) {
+            if (item.getName().equalsIgnoreCase(friend.trim())) {
+                String alias = item.getAlias();
+                return alias == null || alias.trim().isEmpty() ? "SystemFriend" : alias.trim();
+            }
+        }
+        return "SystemFriend";
+    }
+
     public static boolean isFriend(String friend) {
         return friend != null && friends.stream().anyMatch(isFriend -> isFriend.getName().equalsIgnoreCase(friend));
     }
@@ -64,6 +90,16 @@ public class FriendManager {
         return friends;
     }
 
+    public static Set<String> getNames() {
+        Set<String> names = new HashSet<>();
+        for (Friend friend : friends) {
+            if (friend.getName() != null && !friend.getName().trim().isEmpty()) {
+                names.add(friend.getName().trim().toLowerCase());
+            }
+        }
+        return names;
+    }
+
     public static boolean getNearFriends(String name) {
         return mc.world.getPlayers().stream().anyMatch(player -> player.getName().getString().equals(name));
     }
@@ -71,7 +107,14 @@ public class FriendManager {
     public void updateFile() {
         try {
             StringBuilder builder = new StringBuilder();
-            friends.forEach(friend -> builder.append(friend.getName()).append("\n"));
+            friends.forEach(friend -> {
+                builder.append(friend.getName());
+                String alias = friend.getAlias();
+                if (alias != null && !alias.trim().isEmpty()) {
+                    builder.append('|').append(alias.trim());
+                }
+                builder.append("\n");
+            });
             Files.writeString(file.toPath(), builder.toString(), StandardCharsets.UTF_8);
         } catch (Exception var2) {
             var2.printStackTrace();
@@ -85,9 +128,17 @@ public class FriendManager {
             )) {
                 String line;
                 while ((line = reader.readLine()) != null) {
-                    String name = line.trim();
-                    if (!name.isEmpty() && friends.stream().noneMatch(friend -> friend.getName().equalsIgnoreCase(name))) {
-                        friends.add(new Friend(name));
+                    String lineTrimmed = line.trim();
+                    String name = lineTrimmed;
+                    String alias = "";
+                    int separator = lineTrimmed.indexOf('|');
+                    if (separator >= 0) {
+                        name = lineTrimmed.substring(0, separator).trim();
+                        alias = lineTrimmed.substring(separator + 1).trim();
+                    }
+                    final String friendName = name;
+                    if (!friendName.isEmpty() && friends.stream().noneMatch(friend -> friend.getName().equalsIgnoreCase(friendName))) {
+                        friends.add(new Friend(friendName, alias));
                     }
                 }
             }

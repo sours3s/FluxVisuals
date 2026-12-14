@@ -4,12 +4,25 @@ import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.Map;
+import net.minecraft.client.MinecraftClient;
 
 public final class Lang {
 
     public enum Language { RUSSIAN, ENGLISH }
 
-    private static final Path LANG_FILE = Path.of("C:/Exclusive/client1_21_11/language.txt");
+    private static final Path LANG_FILE = resolveLangFile();
+
+    private static Path resolveLangFile() {
+        Path base;
+        try {
+            MinecraftClient client = MinecraftClient.getInstance();
+            base = client != null ? client.runDirectory.toPath()
+                    : Path.of(System.getProperty("user.home"), ".minecraft");
+        } catch (Throwable ignored) {
+            base = Path.of(System.getProperty("user.home"), ".minecraft");
+        }
+        return base.resolve("fluxvisuals").resolve("language.txt");
+    }
 
     private static final Map<String, String> DICT = Translations.build();
 

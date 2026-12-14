@@ -1,6 +1,7 @@
 using System.Diagnostics;
 using System.Net.Http;
 using System.Reflection;
+using System.Runtime.InteropServices;
 using System.Text.Json;
 using System.Text.RegularExpressions;
 
@@ -54,6 +55,12 @@ public static class UpdateService
     /// ждёт выхода текущего процесса, заменяет exe и перезапускает его. config.json не трогаем.</summary>
     public static void ApplyAndRestart(string currentExePath, string newExePath)
     {
+        if (RuntimeInformation.IsOSPlatform(OSPlatform.Linux) || RuntimeInformation.IsOSPlatform(OSPlatform.OSX))
+        {
+            ApplyUnixUpdate(currentExePath, newExePath);
+            return;
+        }
+
         string dir = UpdateDir;
         string exeName = Path.GetFileName(currentExePath);
         string batPath = Path.Combine(dir, "updater.bat");
@@ -90,6 +97,44 @@ public static class UpdateService
             WorkingDirectory = dir
         });
     }
+
+    private static void ApplyUnixUpdate(string currentPath, string newPath)
+    {
+        string dir = UpdateDir;
+        string scriptPath = Path.Combine(dir, "updater.sh");
+        string shell =
+            "#!/bin/sh\n" +
+            "set -e\n" +
+            "sleep 2\n" +
+            "i=0\n" +
+            "while [ \"$i\" -lt 30 ]; do\n" +
+            "  if mv -f -- " + QuoteShell(newPath) + " " + QuoteShell(currentPath) + " 2>/dev/null; then\n" +
+            "    chmod +x " + QuoteShell(currentPath) + "\n" +
+            "    nohup " + QuoteShell(currentPath) + " >/dev/null 2>&1 &\n" +
+            "    rm -f -- " + QuoteShell(scriptPath) + "\n" +
+            "    exit 0\n" +
+            "  fi\n" +
+            "  i=$((i+1))\n" +
+            "  sleep 1\n" +
+            "done\n" +
+            "exit 1\n";
+
+        File.WriteAllText(scriptPath, shell);
+        if (!OperatingSystem.IsWindows())
+        {
+            Process.Start("/bin/chmod", $"+x {QuoteShell(scriptPath)}")?.WaitForExit();
+        }
+        Process.Start(new ProcessStartInfo("/bin/sh")
+        {
+            ArgumentList = { scriptPath },
+            UseShellExecute = false,
+            CreateNoWindow = true,
+            WorkingDirectory = dir
+        });
+    }
+
+    private static string QuoteShell(string value)
+        => "\'" + value.Replace("\'", "\'\\\'\'") + "\'";
 }
 
 public record UpdateInfo(Version Version, string Tag, string DownloadUrl);

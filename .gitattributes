@@ -1,0 +1,22 @@
+# Только то, что реально ломает Linux/Windows.
+# Не добавлять сюда *.java/*.cs/*.json: `text eol=lf` переписывает
+# окончания строк во всём репозитории и создаёт «дифф на весь файл».
+
+# Linux-скрипты обязаны быть LF, иначе shebang ломается:
+# ./gradlew: /bin/sh^M: bad interpreter
+*.sh            text eol=lf
+gradlew         text eol=lf
+gradlew.*.sh    text eol=lf
+
+# Windows-скрипты обязаны быть CRLF
+*.bat           text eol=crlf
+*.cmd           text eol=crlf
+*.ps1           text eol=crlf
+
+# Бинарные файлы Git не должен трогать
+*.png           binary
+*.ico           binary
+*.jar           binary
+*.zip           binary
+*.gz            binary
+*.db            binary

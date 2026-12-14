@@ -17,7 +17,10 @@ public class AppConfig
     [JsonPropertyName("version")] public string Version { get; set; } = "1.21.11";
     /// <summary>Версия Fabric Loader: конкретная версия или "auto" для последней стабильной.</summary>
     [JsonPropertyName("fabricLoaderVersion")] public string FabricLoaderVersion { get; set; } = FabricLoaderService.FallbackVersion;
-    [JsonPropertyName("gameDir")] public string GameDir { get; set; } = @"C:\FluxVisuals\game";
+    [JsonPropertyName("gameDir")]
+    public string GameDir { get; set; } = Path.Combine(
+        Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
+        "FluxVisuals", "game");
     [JsonPropertyName("javaPath")] public string JavaPath { get; set; } = "";
     [JsonPropertyName("curseforgeKey")] public string CurseforgeKey { get; set; } = Defaults.CurseforgeApiKey;
     [JsonPropertyName("clientName")] public string ClientName { get; set; } = "FluxVisuals";

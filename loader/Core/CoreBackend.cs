@@ -6,14 +6,14 @@ namespace FluxVisualsLoader.Core;
 /// <summary>IPC-мост: команды из JS-интерфейса → C# и события обратно в UI.</summary>
 public class CoreBackend
 {
-    private readonly MainWindow _window;
+    private readonly IPlatformWindow _window;
     private AppConfig _cfg;
     private GameSession? _session;
     private readonly object _downloadPostLock = new();
     private DateTime _lastDownloadPost = DateTime.MinValue;
     private readonly Dictionary<string, AiAction> _pendingAiActions = new(StringComparer.Ordinal);
 
-    public CoreBackend(MainWindow window)
+    public CoreBackend(IPlatformWindow window)
     {
         _window = window;
         _cfg = AppConfig.Load();
@@ -42,10 +42,10 @@ public class CoreBackend
                 case "pickFolder": PickFolder(root); break;
                 case "pickJava": PickJava(); break;
                 case "openPath": OpenPath(root); break;
-                case "minimize": _window.Dispatcher.Invoke(_window.Minimize); break;
-                case "toggleMaximize": _window.Dispatcher.Invoke(_window.ToggleMaximize); break;
-                case "close": _window.Dispatcher.Invoke(_window.Close); break;
-                case "drag": _window.Dispatcher.Invoke(_window.Drag); break;
+                case "minimize": _window.Invoke(_window.Minimize); break;
+                case "toggleMaximize": _window.Invoke(_window.ToggleMaximize); break;
+                case "close": _window.Invoke(_window.Close); break;
+                case "drag": _window.Invoke(_window.Drag); break;
                 case "search": await SearchAsync(root); break;
                 case "catalogMeta": await CatalogMetaAsync(root); break;
                 case "versions": await VersionsAsync(root); break;
@@ -753,7 +753,7 @@ public class CoreBackend
         {
             string? key = AiActionService.FolderKey(action.Path);
             if (key == null) throw new Exception("Папка не разрешена.");
-            _window.Dispatcher.Invoke(() => _window.OpenPath(key));
+            _window.Invoke(() => _window.OpenPath(key));
             return "Папка открыта: " + key;
         }
 

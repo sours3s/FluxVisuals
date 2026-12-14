@@ -9,12 +9,25 @@ import java.nio.charset.StandardCharsets;
 import java.nio.file.*;
 import java.util.ArrayList;
 import java.util.List;
+import net.minecraft.client.MinecraftClient;
 
 public class ThemeManager {
 
-    private static final Path THEME_DIR = Path.of("C:/Exclusive/client1_21_11/theme");
+    private static final Path THEME_DIR = resolveThemeDir();
     private static final Path ACTIVE_FILE = THEME_DIR.resolve(".active");
     private static final Gson GSON = new GsonBuilder().setPrettyPrinting().create();
+
+    private static Path resolveThemeDir() {
+        Path base;
+        try {
+            MinecraftClient client = MinecraftClient.getInstance();
+            base = client != null ? client.runDirectory.toPath()
+                    : Path.of(System.getProperty("user.home"), ".minecraft");
+        } catch (Throwable ignored) {
+            base = Path.of(System.getProperty("user.home"), ".minecraft");
+        }
+        return base.resolve("fluxvisuals").resolve("theme");
+    }
 
     private static ThemeManager instance;
 

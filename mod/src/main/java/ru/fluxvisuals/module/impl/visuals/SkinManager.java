@@ -197,26 +197,27 @@ public class SkinManager extends Module {
          ProcessBuilder pb = new ProcessBuilder("zenity", "--file-selection", "--title=Select Skin File",
                "--file-filter=*.png");
          Process process = pb.start();
+         String zenityPath;
+         try (BufferedReader reader = new BufferedReader(
+               new InputStreamReader(process.getInputStream(), StandardCharsets.UTF_8))) {
+            zenityPath = reader.readLine();
+         }
          int exitCode = process.waitFor();
-         if (exitCode == 0) {
-            BufferedReader reader = new BufferedReader(new InputStreamReader(process.getInputStream()));
-            String path = reader.readLine();
-            if (path != null && !path.isEmpty()) {
-               return new File(path.trim());
-            }
+         if (exitCode == 0 && zenityPath != null && !zenityPath.isEmpty()) {
+            return new File(zenityPath.trim());
          }
 
          try {
             ProcessBuilder kdialogPb = new ProcessBuilder("kdialog", "--getopenfilename", "", "*.png");
             Process kdialogProcess = kdialogPb.start();
+            String kdialogPath;
+            try (BufferedReader kdialogReader = new BufferedReader(
+                  new InputStreamReader(kdialogProcess.getInputStream(), StandardCharsets.UTF_8))) {
+               kdialogPath = kdialogReader.readLine();
+            }
             int kdialogExitCode = kdialogProcess.waitFor();
-            if (kdialogExitCode == 0) {
-               BufferedReader kdialogReader = new BufferedReader(
-                     new InputStreamReader(kdialogProcess.getInputStream()));
-               String kdialogPath = kdialogReader.readLine();
-               if (kdialogPath != null && !kdialogPath.isEmpty()) {
-                  return new File(kdialogPath.trim());
-               }
+            if (kdialogExitCode == 0 && kdialogPath != null && !kdialogPath.isEmpty()) {
+               return new File(kdialogPath.trim());
             }
          } catch (Exception var8) {
          }

@@ -1,3 +1,4 @@
+using System.Runtime.InteropServices;
 using System.Text.Json;
 
 namespace FluxVisualsLoader.Core;
@@ -65,8 +66,12 @@ public static class VersionResolver
             if (!allow) continue;
 
             string? natives = null;
-            if (lib.TryGetProperty("natives", out var nativesObj) && nativesObj.TryGetProperty("windows", out var nw))
-                natives = nw.GetString();
+            if (lib.TryGetProperty("natives", out var nativesObj))
+            {
+                string osKey = GetCurrentOs();
+                if (nativesObj.TryGetProperty(osKey, out var nativeClassifier))
+                    natives = nativeClassifier.GetString();
+            }
 
             var spec = new LibSpec();
             if (lib.TryGetProperty("downloads", out var downloads))
@@ -151,8 +156,25 @@ public static class VersionResolver
         return false;
     }
 
+    public static string GetCurrentOs()
+    {
+        if (RuntimeInformation.IsOSPlatform(OSPlatform.Windows)) return "windows";
+        if (RuntimeInformation.IsOSPlatform(OSPlatform.OSX)) return "osx";
+        if (RuntimeInformation.IsOSPlatform(OSPlatform.Linux)) return "linux";
+        return "unknown";
+    }
+
     private static string CurrentArch()
-        => Environment.Is64BitOperatingSystem ? "x86_64" : "x86";
+    {
+        return RuntimeInformation.ProcessArchitecture switch
+        {
+            Architecture.X64 => "x86_64",
+            Architecture.X86 => "x86",
+            Architecture.Arm64 => "arm64",
+            Architecture.Arm => "arm32",
+            _ => Environment.Is64BitOperatingSystem ? "x86_64" : "x86"
+        };
+    }
 
     public static string MavenToPath(string name)
     {

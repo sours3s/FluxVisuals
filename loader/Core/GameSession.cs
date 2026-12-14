@@ -92,7 +92,8 @@ public class GameSession
         }
 
         // ---- Библиотеки ----
-        var libs = VersionResolver.ResolveLibraries(root, "windows");
+        string currentOs = VersionResolver.GetCurrentOs();
+        var libs = VersionResolver.ResolveLibraries(root, currentOs);
         var classpath = new List<string> { clientJar };
         int libTotal = libs.Count(l => !l.IsEmpty && !l.IsNative);
         int libDone = 0;
@@ -241,7 +242,7 @@ public class GameSession
             throw new Exception("Не удалось получить launch-тикет. Проверьте авторизацию и повторите запуск.");
 
         // ---- Запуск ----
-        var jvmArgs = VersionResolver.ResolveJvmArgs(root, "windows");
+        var jvmArgs = VersionResolver.ResolveJvmArgs(root, VersionResolver.GetCurrentOs());
         _progress("launch", 92, "Запуск Minecraft...");
         LauncherLog.Info($"Java: {java}");
 
@@ -459,7 +460,7 @@ public class GameSession
             psi.ArgumentList.Add("-Dfluxvisuals.authserver=" + _authServerUrl);
         psi.ArgumentList.Add("-Dlog4j2.formatMsgNoLookups=true");
 
-        string classpathStr = string.Join(";", classpath);
+        string classpathStr = string.Join(Path.PathSeparator, classpath);
         string libsDir = Path.GetDirectoryName(classpath[1])!;
         foreach (var j in jvmArgs)
         {

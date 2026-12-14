@@ -1,0 +1,14 @@
+<Window xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:web="clr-namespace:AvaloniaWebView;assembly=Avalonia.WebView"
+        x:Class="FluxVisualsLoader.MainWindow"
+        Title="FluxVisuals"
+        Width="1200"
+        Height="720"
+        MinWidth="960"
+        MinHeight="600"
+        SystemDecorations="None"
+        ExtendClientAreaToDecorationsHint="True"
+        ExtendClientAreaChromeHints="NoChrome">
+  <web:WebView x:Name="WebView" />
+</Window>

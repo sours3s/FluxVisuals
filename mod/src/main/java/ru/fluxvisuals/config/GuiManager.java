@@ -21,7 +21,7 @@ public class GuiManager {
    private Category currentCategory = Category.Visuals;
 
    public void init() {
-      this.file = new File(FluxVisualsClient.get.root + "\\configs", "gui.cfg");
+      this.file = new File(new File(FluxVisualsClient.get.root, "configs"), "gui.cfg");
 
       try {
          if (!this.file.getParentFile().exists()) {
