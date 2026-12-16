@@ -92,8 +92,9 @@ public static class AuthService
     {
         try
         {
-            var hwid = GetHwid();
-            var payload = JsonSerializer.Serialize(new { username, password, hwid });
+            // HWID проверяется сервером отдельно при выдаче launch-тикета.
+            // Для бесплатного аккаунта HWID вообще не передаётся.
+            var payload = JsonSerializer.Serialize(new { username, password });
             var content = new StringContent(payload, Encoding.UTF8, "application/json");
 
             var url = $"{authServerUrl.TrimEnd('/')}/api/auth/login";

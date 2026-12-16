@@ -274,6 +274,23 @@ public class GameSession
         });
     }
 
+    private static bool CommandExists(string name)
+    {
+        if (string.IsNullOrWhiteSpace(name)) return false;
+        string? path = Environment.GetEnvironmentVariable("PATH");
+        if (string.IsNullOrWhiteSpace(path)) return false;
+        foreach (var dir in path.Split(Path.PathSeparator, StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries))
+        {
+            try
+            {
+                string candidate = Path.Combine(dir, name);
+                if (File.Exists(candidate)) return true;
+            }
+            catch { }
+        }
+        return false;
+    }
+
     private void WriteModConfig(string configDir)
     {
         // формат мода: modules = { имя: { enabled: bool } }
@@ -319,14 +336,18 @@ public class GameSession
 
         if (string.IsNullOrWhiteSpace(_cfg.AuthToken)) return;
 
-        var hwid = AuthService.GetHwid();
+        var requiresHwid = string.Equals(_cfg.Role, "client", StringComparison.OrdinalIgnoreCase)
+            || string.Equals(_cfg.Role, "admin", StringComparison.OrdinalIgnoreCase);
+        var hwid = requiresHwid ? AuthService.GetHwid() : "";
         for (int attempt = 1; attempt <= 3; attempt++)
         {
             try
             {
                 string challenge = Convert.ToBase64String(System.Security.Cryptography.RandomNumberGenerator.GetBytes(32))
                     .TrimEnd('=').Replace('+', '-').Replace('/', '_');
-                var payload = JsonSerializer.Serialize(new { challenge, hwid });
+                var payload = requiresHwid
+                    ? JsonSerializer.Serialize(new { challenge, hwid })
+                    : JsonSerializer.Serialize(new { challenge });
                 using var http = new HttpClient { Timeout = TimeSpan.FromSeconds(20) };
                 string requestUrl = _authServerUrl + "/api/launch/issue";
                 System.Diagnostics.Debug.WriteLine($"[Launch] POST {requestUrl}");
@@ -445,9 +466,63 @@ public class GameSession
             WindowStyle = ProcessWindowStyle.Hidden,
         };
 
+        // Linux-only: принудительно запускаем игру на NVIDIA (PRIME offload) на hybrid-ноутбуках.
+        // Это критично: Minecraft/Java иначе часто уходит на iGPU AMD.
+        if (OperatingSystem.IsLinux() && _cfg.LinuxUseNvidia)
+        {
+            psi.Environment["__NV_PRIME_RENDER_OFFLOAD"] = "1";
+            psi.Environment["__VK_LAYER_NV_optimus"] = "NVIDIA_only";
+            psi.Environment["__GLX_VENDOR_LIBRARY_NAME"] = "nvidia";
+        }
+
+        // Linux-only wrappers (gamemode/mangohud) — только если установлены.
+        if (OperatingSystem.IsLinux())
+        {
+            bool useGamemode = _cfg.LinuxUseGamemode && CommandExists("gamemoderun");
+            bool useMangoHud = _cfg.LinuxMangoHud && CommandExists("mangohud");
+            if (useGamemode || useMangoHud)
+            {
+                // Перестраиваем команду: [gamemoderun] [mangohud] java args...
+                var originalFile = psi.FileName;
+                var originalArgs = psi.ArgumentList.ToList();
+                psi.ArgumentList.Clear();
+
+                if (useGamemode)
+                {
+                    psi.FileName = "gamemoderun";
+                    if (useMangoHud)
+                    {
+                        psi.ArgumentList.Add("mangohud");
+                    }
+                    psi.ArgumentList.Add(originalFile);
+                }
+                else
+                {
+                    psi.FileName = "mangohud";
+                    psi.ArgumentList.Add(originalFile);
+                }
+
+                foreach (var a in originalArgs) psi.ArgumentList.Add(a);
+                LauncherLog.Info($"Linux wrappers: gamemode={useGamemode} mangohud={useMangoHud}");
+            }
+            else
+            {
+                LauncherLog.Info($"Linux wrappers: gamemode/mangohud not used (gamemode={_cfg.LinuxUseGamemode}, mangohud={_cfg.LinuxMangoHud})");
+            }
+
+            if (_cfg.LinuxUseNvidia)
+                LauncherLog.Info("Linux GPU: forcing NVIDIA PRIME offload (GTX 1650).");
+        }
+
         psi.ArgumentList.Add($"-Xmx{_cfg.RamMb}m");
+        psi.ArgumentList.Add($"-Xms{Math.Min(_cfg.RamMb, 4096)}m");
         psi.ArgumentList.Add("-XX:+UnlockExperimentalVMOptions");
         psi.ArgumentList.Add("-XX:+UseG1GC");
+        psi.ArgumentList.Add("-XX:MaxGCPauseMillis=50");
+        psi.ArgumentList.Add("-XX:G1NewSizePercent=20");
+        psi.ArgumentList.Add("-XX:G1ReservePercent=20");
+        psi.ArgumentList.Add("-XX:+AlwaysPreTouch");
+        psi.ArgumentList.Add("-XX:+DisableExplicitGC");
         psi.ArgumentList.Add("-Djava.library.path=" + nativesDir);
         psi.ArgumentList.Add("-Dminecraft.launcher.brand=fluxvisuals");
         psi.ArgumentList.Add("-Dminecraft.launcher.version=1.0.0");
@@ -459,6 +534,13 @@ public class GameSession
         if (!string.IsNullOrEmpty(_authServerUrl))
             psi.ArgumentList.Add("-Dfluxvisuals.authserver=" + _authServerUrl);
         psi.ArgumentList.Add("-Dlog4j2.formatMsgNoLookups=true");
+
+        // Linux-only extra JVM args from config (space-separated).
+        if (OperatingSystem.IsLinux() && !string.IsNullOrWhiteSpace(_cfg.LinuxExtraJvmArgs))
+        {
+            foreach (var extra in _cfg.LinuxExtraJvmArgs.Split(' ', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries))
+                psi.ArgumentList.Add(extra);
+        }
 
         string classpathStr = string.Join(Path.PathSeparator, classpath);
         string libsDir = Path.GetDirectoryName(classpath[1])!;
