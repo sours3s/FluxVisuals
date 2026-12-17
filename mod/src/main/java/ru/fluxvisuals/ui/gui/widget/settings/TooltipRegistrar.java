@@ -179,6 +179,10 @@ public final class TooltipRegistrar {
       registerSetting(DiscordRCP.class, "Show Server", "Показывать название сервера.");
       registerSetting(DiscordRCP.class, "Show Module", "Показывать активный модуль.");
       registerSetting(DiscordRCP.class, "Show Players", "Показывать онлайн игроков.");
+      registerSetting(DiscordRCP.class, "Large image", "Ключ картинки из Discord Developer Portal или URL. MP4 не поддерживается Discord RPC.");
+      registerSetting(DiscordRCP.class, "Large text", "Текст при наведении на большую картинку.");
+      registerSetting(DiscordRCP.class, "Small image", "Ключ или URL маленькой картинки-иконки.");
+      registerSetting(DiscordRCP.class, "Small text", "Текст при наведении на иконку.");
 
       // HitSound
       registerSetting(HitSound.class, "Sound", "Тип звука: Classic, Metal, Bubble, Custom.");

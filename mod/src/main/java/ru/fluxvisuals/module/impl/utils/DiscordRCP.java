@@ -11,6 +11,7 @@ import ru.fluxvisuals.license.LaunchGate;
 import ru.fluxvisuals.module.api.Category;
 import ru.fluxvisuals.module.api.IModule;
 import ru.fluxvisuals.module.api.Module;
+import ru.fluxvisuals.module.api.setting.impl.StringSetting;
 
 /**
  * Discord Rich Presence. The details line shows the loader UID, the state line shows
@@ -21,6 +22,12 @@ import ru.fluxvisuals.module.api.Module;
 public class DiscordRCP extends Module {
    private static final AtomicBoolean RPC_OWNER = new AtomicBoolean(false);
    private final DiscordIpc ipc = new DiscordIpc();
+
+   public final StringSetting largeImage = new StringSetting("Large image", "flux_logo");
+   public final StringSetting largeText = new StringSetting("Large text", "Build: Free");
+   public final StringSetting smallImage = new StringSetting("Small image", "flux_icon");
+   public final StringSetting smallText = new StringSetting("Small text", "FluxVisuals");
+
    private volatile boolean started = false;
    private volatile boolean owner = false;
    private volatile String server = "localhost";
@@ -29,6 +36,11 @@ public class DiscordRCP extends Module {
 
    public DiscordRCP() {
       this.enable = true;
+      this.largeImage.description = "Ключ картинки в Discord Developer Portal или URL картинки";
+      this.largeText.description = "Текст при наведении на большую картинку";
+      this.smallImage.description = "Ключ маленькой картинки (иконки)";
+      this.smallText.description = "Текст при наведении на иконку";
+      this.addSettings(this.largeImage, this.largeText, this.smallImage, this.smallText);
    }
 
    @EventInit
@@ -87,7 +99,15 @@ public class DiscordRCP extends Module {
                   }
                } else {
                   String details = "UID: " + LaunchGate.getUid();
-                  ipc.updatePresence(server, details, startTs);
+                  ipc.updatePresence(
+                     server,
+                     details,
+                     startTs,
+                     largeImage.get(),
+                     largeText.get(),
+                     smallImage.get(),
+                     smallText.get()
+                  );
                }
                Thread.sleep(2000L);
             } catch (InterruptedException ignored) {
