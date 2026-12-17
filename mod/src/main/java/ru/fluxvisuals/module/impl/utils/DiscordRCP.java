@@ -23,7 +23,7 @@ public class DiscordRCP extends Module {
    private static final AtomicBoolean RPC_OWNER = new AtomicBoolean(false);
    private final DiscordIpc ipc = new DiscordIpc();
 
-   public final StringSetting largeImage = new StringSetting("Large image", "flux_logo");
+   public final StringSetting largeImage = new StringSetting("Large image", "https://fluxvisuals.eu.cc/rpc-logo.gif");
    public final StringSetting largeText = new StringSetting("Large text", "Build: Free");
    public final StringSetting smallImage = new StringSetting("Small image", "flux_icon");
    public final StringSetting smallText = new StringSetting("Small text", "FluxVisuals");
