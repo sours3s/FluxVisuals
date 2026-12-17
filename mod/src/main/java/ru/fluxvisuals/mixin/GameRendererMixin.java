@@ -106,10 +106,10 @@ public abstract class GameRendererMixin {
    private void fluxvisuals$handGlow(GameRenderer instance, float tickDelta, boolean hand, Matrix4f projection,
          Operation<Void> original) {
       if (!HandGlow.isActive()) {
-         original.call(tickDelta, hand, projection);
+         original.call(instance, tickDelta, hand, projection);
          return;
       }
-      HandGlowRenderer.getInstance().render(() -> original.call(tickDelta, hand, projection));
+      HandGlowRenderer.getInstance().render(() -> original.call(instance, tickDelta, hand, projection));
    }
 
    @Inject(method = "tick", at = @At("HEAD"))
