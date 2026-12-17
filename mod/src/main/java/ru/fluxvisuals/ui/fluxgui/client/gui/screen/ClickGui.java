@@ -583,7 +583,7 @@ public class ClickGui extends Screen {
 
         String accountName = ru.fluxvisuals.license.LaunchGate.getUsername();
         if (accountName == null || accountName.isBlank()) accountName = "Player";
-        TextRender.draw(context, accountName, 67.82F, 34.936F, 10.0F, -1);
+        TextRender.draw(context, accountName, 67.82F, 34.936F, 11.2F, -1);
         TextRender.draw(context, "Build: #1.0.40", 67.82F, 49.313F, 12.206F, -2130706433);
     }
 
@@ -690,8 +690,8 @@ public class ClickGui extends Screen {
             RenderUtil.drawRoundedTexture(context, AVATAR, 22.0F, 482.0F, 34.0F, 34.0F, 8.0F, true, true, true, true, 0.0F, 0.0F, 1.0F, 1.0F, 1.0F, 1.0F);
         }
 
-        TextRender.draw(context, name, 67.93F, 496.595F, 9.0F, -1);
-        TextRender.draw(context, role, 67.93F + TextRender.width(name + " ", 9.0F), 496.595F, 9.0F, accentAt(67.93F, 496.595F));
+        TextRender.draw(context, name, 67.93F, 496.595F, 11.5F, -1);
+        TextRender.draw(context, role, 67.93F + TextRender.width(name + " ", 11.5F), 496.595F, 10.5F, accentAt(67.93F, 496.595F));
         TextRender.draw(context, expiry, 67.93F, 511.944F, 12.206F, -2130706433);
     }
 

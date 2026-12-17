@@ -268,6 +268,17 @@ public class FluxVisualsClient implements ClientModInitializer {
                StyleConfig.clientName = name;
             }
          }
+         if (obj.has("role")) {
+            String role = obj.get("role").getAsString();
+            ru.fluxvisuals.profile.Profile.role = "admin".equalsIgnoreCase(role)
+               ? ru.fluxvisuals.profile.Profile.Role.ADMIN
+               : "client".equalsIgnoreCase(role) || "user".equalsIgnoreCase(role)
+                  ? ru.fluxvisuals.profile.Profile.Role.USER
+                  : ru.fluxvisuals.profile.Profile.Role.FREE;
+         }
+         if (obj.has("subscriptionEndDate")) {
+            ru.fluxvisuals.profile.Profile.subscriptionEndDate = obj.get("subscriptionEndDate").getAsString();
+         }
          LOGGER.info("{} loader config loaded: clientName={}", NAME, StyleConfig.clientName);
       } catch (Exception e) {
          LOGGER.warn("{} failed to read loader config: {}", NAME, e.getMessage());

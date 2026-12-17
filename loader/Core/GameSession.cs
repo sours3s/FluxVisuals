@@ -319,6 +319,8 @@ public class GameSession
             ["accent"] = _cfg.Accent,
             ["accentSecond"] = _cfg.AccentSecond,
             ["clientName"] = _cfg.Username,
+            ["role"] = _cfg.Role,
+            ["subscriptionEndDate"] = _cfg.AccessExpiresAt,
             ["modules"] = modules,
         };
         File.WriteAllText(Path.Combine(configDir, "fluxvisuals.json"),
