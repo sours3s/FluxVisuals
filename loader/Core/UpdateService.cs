@@ -31,15 +31,20 @@ public static class UpdateService
         try
         {
             var info = await AuthService.GetModVersionAsync(authServerUrl);
-            if (info == null || string.IsNullOrWhiteSpace(info.LoaderDownloadUrl) ||
-                string.IsNullOrWhiteSpace(info.LoaderVersion) ||
-                !Version.TryParse(info.LoaderVersion, out var version))
+            bool unix = !OperatingSystem.IsWindows();
+            string url = unix ? info?.LoaderLinuxDownloadUrl ?? "" : info?.LoaderDownloadUrl ?? "";
+            string versionText = unix ? info?.LoaderLinuxVersion ?? "" : info?.LoaderVersion ?? "";
+
+            // На Unix не подменяем запуск Windows-exe: если Linux-ассет не настроен, обновления нет.
+            if (info == null || string.IsNullOrWhiteSpace(url) ||
+                string.IsNullOrWhiteSpace(versionText) ||
+                !Version.TryParse(versionText, out var version))
             {
                 return null;
             }
 
             if (version <= CurrentVersion) return null;
-            return new UpdateInfo(version, info.LoaderVersion, info.LoaderDownloadUrl);
+            return new UpdateInfo(version, versionText, url);
         }
         catch (Exception ex)
         {
@@ -101,29 +106,57 @@ public static class UpdateService
     private static void ApplyUnixUpdate(string currentPath, string newPath)
     {
         string dir = UpdateDir;
-        string scriptPath = Path.Combine(dir, "updater.sh");
-        string shell =
-            "#!/bin/sh\n" +
-            "set -e\n" +
-            "sleep 2\n" +
-            "i=0\n" +
-            "while [ \"$i\" -lt 30 ]; do\n" +
-            "  if mv -f -- " + QuoteShell(newPath) + " " + QuoteShell(currentPath) + " 2>/dev/null; then\n" +
-            "    chmod +x " + QuoteShell(currentPath) + "\n" +
-            "    nohup " + QuoteShell(currentPath) + " >/dev/null 2>&1 &\n" +
-            "    rm -f -- " + QuoteShell(scriptPath) + "\n" +
-            "    exit 0\n" +
-            "  fi\n" +
-            "  i=$((i+1))\n" +
-            "  sleep 1\n" +
-            "done\n" +
-            "exit 1\n";
+        string scriptPath = Path.Combine(dir, "updater-linux.sh");
+        string appDir = Path.GetDirectoryName(currentPath) ?? AppContext.BaseDirectory;
+        string stage = Path.Combine(dir, "stage");
+        string appExe = Path.Combine(appDir, "FluxVisualsLoader.Linux");
+
+        // Новый Linux-ассет — tar.gz с apphost и папкой Web. Старый путь (обычный бинарник)
+        // оставляем рабочим для обратной совместимости.
+        string shell = newPath.EndsWith(".tar.gz", StringComparison.OrdinalIgnoreCase)
+            ? "#!/bin/sh\n" +
+              "set -e\n" +
+              "sleep 2\n" +
+              "APP=" + QuoteShell(appDir) + "\n" +
+              "ARCHIVE=" + QuoteShell(newPath) + "\n" +
+              "STAGE=" + QuoteShell(stage) + "\n" +
+              "EXE=" + QuoteShell(appExe) + "\n" +
+              "rm -rf -- \"$STAGE\"\n" +
+              "mkdir -p -- \"$STAGE\"\n" +
+              "tar -xzf \"$ARCHIVE\" -C \"$STAGE\"\n" +
+              "i=0\n" +
+              "while [ \"$i\" -lt 30 ]; do\n" +
+              "  if mv -f -- \"$STAGE/FluxVisualsLoader.Linux\" \"$EXE\" 2>/dev/null; then\n" +
+              "    mkdir -p -- \"$APP/Web\"\n" +
+              "    cp -a -- \"$STAGE/Web/.\" \"$APP/Web/\" 2>/dev/null || true\n" +
+              "    if [ -f \"$STAGE/FluxVisualsLoader.Linux.pdb\" ]; then mv -f -- \"$STAGE/FluxVisualsLoader.Linux.pdb\" \"$APP/FluxVisualsLoader.Linux.pdb\" 2>/dev/null || true; fi\n" +
+              "    chmod +x -- \"$EXE\"\n" +
+              "    nohup \"$EXE\" >/dev/null 2>&1 &\n" +
+              "    rm -rf -- \"$STAGE\" \"$ARCHIVE\" \"$0\"\n" +
+              "    exit 0\n" +
+              "  fi\n" +
+              "  i=$((i+1))\n" +
+              "  sleep 1\n" +
+              "done\n" +
+              "exit 1\n"
+            : "#!/bin/sh\n" +
+              "set -e\n" +
+              "sleep 2\n" +
+              "i=0\n" +
+              "while [ \"$i\" -lt 30 ]; do\n" +
+              "  if mv -f -- " + QuoteShell(newPath) + " " + QuoteShell(appExe) + " 2>/dev/null; then\n" +
+              "    chmod +x -- " + QuoteShell(appExe) + "\n" +
+              "    nohup " + QuoteShell(appExe) + " >/dev/null 2>&1 &\n" +
+              "    rm -f -- " + QuoteShell(scriptPath) + "\n" +
+              "    exit 0\n" +
+              "  fi\n" +
+              "  i=$((i+1))\n" +
+              "  sleep 1\n" +
+              "done\n" +
+              "exit 1\n";
 
         File.WriteAllText(scriptPath, shell);
-        if (!OperatingSystem.IsWindows())
-        {
-            Process.Start("/bin/chmod", $"+x {QuoteShell(scriptPath)}")?.WaitForExit();
-        }
+        Process.Start("/bin/chmod", $"+x {QuoteShell(scriptPath)}")?.WaitForExit();
         Process.Start(new ProcessStartInfo("/bin/sh")
         {
             ArgumentList = { scriptPath },

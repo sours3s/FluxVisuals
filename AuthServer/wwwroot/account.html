@@ -2,14 +2,22 @@
 <html lang="ru">
 <head>
 <meta charset="UTF-8">
+<style>html,body{background:#05060a!important}</style>
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
+<style>
+  .brand-mark.brand-eye{display:block!important;width:34px!important;height:34px!important;min-width:34px!important;min-height:34px!important;padding:0!important;border:0!important;border-radius:8px!important;object-fit:contain!important;object-position:center!important;background:#05060a url('/logo.png?v=eye20261217e') center/contain no-repeat!important;box-shadow:none!important;}
+  .brand-mark.brand-eye::before,.brand-mark.brand-eye::after{content:none!important}
+</style>
+<link rel="icon" href="/favicon.ico?v=eye20261217e" sizes="any">
+<link rel="apple-touch-icon" href="/logo.png?v=eye20261217e">
+<meta name="theme-color" content="#05060a">
+<meta name="color-scheme" content="dark">
 <title>Кабинет — FluxVisuals</title>
-<script>if (window === window.top) { sessionStorage.setItem('fv_view', 'account'); location.replace('/'); }</script>
-<link rel="icon" href="/favicon.ico" sizes="any">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Onest:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="/css/style.css?v=3">
+<link rel="stylesheet" href="/css/style.css?v=eye20261217e">
+<link rel="stylesheet" href="/css/auth.css?v=2026">
 </head>
 <body>
 <div class="site-glow"></div>
@@ -17,7 +25,7 @@
 
 <div class="app-shell">
   <aside class="side">
-    <a class="brand" href="/"><span class="brand-mark">F</span><span class="brand-text">FLUX<span>VISUALS</span></span></a>
+    <a class="brand" href="/"><span class="brand-mark brand-eye" aria-label="FluxVisuals"></span><span class="brand-text">FLUX<span>VISUALS</span></span></a>
     <div class="side-user">
       <span class="avatar" id="sideAvatar"><img src="/img/user.png?v=3" alt="Аватар пользователя"></span>
       <div><b id="sideName">…</b></div>
@@ -65,7 +73,7 @@
             <dl class="kv">
               <div><dt>Роль</dt><dd id="roleText">—</dd></div>
               <div><dt>Действует до</dt><dd id="expiryText">—</dd></div>
-              <div><dt>HWID</dt><dd id="hwidText">—</dd></div>
+              <div id="hwidRow" hidden><dt>HWID</dt><dd id="hwidText">—</dd></div>
             </dl>
           </div>
         </div>
@@ -175,6 +183,10 @@
 </div>
 
 <script src="/js/site.js?v=4"></script>
+
+<script src="/js/auth.js?v=2026"></script>
+
+<script src="/js/auth.js?v=2026"></script>
 <script>
   let me = null;
   const viewTitles = { overview: 'Обзор', download: 'Лоадер', security: 'Безопасность', support: 'Поддержка' };
@@ -186,11 +198,51 @@
 
   document.querySelectorAll('.side-link[data-view]').forEach(btn => {
     btn.addEventListener('click', () => {
-      document.querySelectorAll('.side-link[data-view]').forEach(x => x.classList.remove('active'));
-      btn.classList.add('active');
-      document.querySelectorAll('.view').forEach(v => { v.hidden = v.id !== 'view-' + btn.dataset.view; });
-      document.getElementById('crumbCurrent').textContent = viewTitles[btn.dataset.view];
-      window.scrollTo({ top: 0, behavior: 'smooth' });
+      const target = document.getElementById('view-' + btn.dataset.view);
+      if (!target || (!target.hidden && btn.classList.contains('active'))) return;
+
+      const current = document.querySelector('.view:not([hidden])');
+      const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
+      const enterFrames = reduced
+        ? [{ opacity: 0 }, { opacity: 1 }]
+        : [
+            { opacity: 0, transform: 'translateY(10px) scale(.992)', filter: 'blur(5px)' },
+            { opacity: 1, transform: 'none', filter: 'blur(0)' }
+          ];
+      const exitFrames = reduced
+        ? [{ opacity: 1 }, { opacity: 0 }]
+        : [
+            { opacity: 1, transform: 'translateY(0) scale(1)', filter: 'blur(0)' },
+            { opacity: 0, transform: 'translateY(-6px) scale(.992)', filter: 'blur(4px)' }
+          ];
+
+      const switchTab = () => {
+        document.querySelectorAll('.side-link[data-view]').forEach(x => x.classList.remove('active'));
+        btn.classList.add('active');
+        document.querySelectorAll('.view').forEach(v => {
+          v.hidden = v.id !== 'view-' + btn.dataset.view;
+          v.classList.remove('view-enter');
+        });
+        target.hidden = false;
+        target.classList.add('view-enter');
+        target.animate(enterFrames, {
+          duration: reduced ? 180 : 360,
+          easing: 'cubic-bezier(.16,.84,.24,1)',
+          fill: 'both'
+        });
+        document.getElementById('crumbCurrent').textContent = viewTitles[btn.dataset.view];
+        window.scrollTo({ top: 0, behavior: reduced ? 'auto' : 'smooth' });
+      };
+
+      if (!current) {
+        switchTab();
+      } else {
+        current.animate(exitFrames, {
+          duration: reduced ? 120 : 180,
+          easing: 'ease-in',
+          fill: 'forwards'
+        }).finished.then(switchTab);
+      }
     });
   });
 
@@ -221,6 +273,8 @@
     });
     document.getElementById('roleBadge').outerHTML = roleBadge(me.role).replace('class="chip', 'id="roleBadge" class="chip');
     document.getElementById('roleText').textContent = roleName(me.role);
+    const requiresHwid = me.role === 'client' || me.role === 'admin';
+    document.getElementById('hwidRow').hidden = !requiresHwid;
     document.getElementById('hwidText').textContent = me.hwid ? 'Привязан' : 'Не привязан';
     document.getElementById('expiryText').textContent = me.role === 'free'
       ? 'Без срока'
@@ -233,27 +287,28 @@
 
   async function downloadLoader() {
     const btn = document.getElementById('dlBtn');
-    btn.disabled = true; btn.textContent = 'Скачивание…';
-    document.getElementById('dlHint').textContent = 'Подготавливаем файл…';
-    try {
-      const res = await api('/download/loader');
-      if (!res.ok) {
-        const err = await res.json().catch(() => null);
-        document.getElementById('dlHint').textContent = err?.error || 'Ошибка скачивания';
-        return;
-      }
-      const blob = await res.blob();
-      const url = URL.createObjectURL(blob);
-      const a = document.createElement('a');
-      a.href = url; a.download = 'FluxVisualsLoader.exe';
-      document.body.appendChild(a); a.click(); a.remove();
-      URL.revokeObjectURL(url);
-      document.getElementById('dlHint').textContent = 'Готово. Файл скачан.';
-    } catch (e) {
-      document.getElementById('dlHint').textContent = 'Ошибка сети. Попробуй ещё раз.';
-    } finally {
-      btn.disabled = false; btn.textContent = 'Скачать лоадер';
+    btn.disabled = true;
+    btn.textContent = 'Переходим к скачиванию…';
+    document.getElementById('dlHint').textContent = 'Открываем безопасную загрузку лоадера…';
+
+    const token = getToken();
+    if (token) {
+      document.cookie = 'fv_auth_token=' + encodeURIComponent(token) + '; Path=/; Max-Age=86400; SameSite=Lax';
     }
+
+    const a = document.createElement('a');
+    a.href = '/api/download/loader';
+    a.rel = 'noopener';
+    a.download = 'FluxVisualsLoader.exe';
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+
+    setTimeout(() => {
+      btn.disabled = false;
+      btn.textContent = 'Скачать лоадер';
+      document.getElementById('dlHint').textContent = 'Скачивание началось. Если браузер заблокировал файл, разреши загрузки на сайте.';
+    }, 650);
   }
 
   document.getElementById('pwForm').addEventListener('submit', async e => {

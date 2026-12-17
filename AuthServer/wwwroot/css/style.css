@@ -100,6 +100,25 @@ img { max-width: 100%; }
   background: linear-gradient(140deg, #8d7cff, #5e50d8);
   box-shadow: 0 6px 18px rgba(123, 108, 246, .3);
 }
+/* Eye logo replaces the old F monogram everywhere */
+.brand-eye {
+  width: 34px;
+  height: 34px;
+  padding: 0;
+  border: 0;
+  border-radius: 8px;
+  object-fit: contain;
+  object-position: center;
+  background: transparent !important;
+  box-shadow: none !important;
+  -webkit-user-drag: none;
+  image-rendering: auto;
+}
+.brand-mark.brand-eye {
+  background: transparent !important;
+  box-shadow: none !important;
+  font-size: 0;
+}
 .brand-text { font-size: 15px; font-weight: 800; letter-spacing: .08em; }
 .brand-text span { color: var(--ac-light); }
 .nav-links { display: flex; align-items: center; gap: 26px; margin-left: auto; }
@@ -116,7 +135,7 @@ img { max-width: 100%; }
   padding: 11px 20px;
   border: 1px solid transparent;
   border-radius: var(--r-sm);
-  background: transparent;
+  background: transparent url("/logo.png?v=eye20261217e") center/contain no-repeat;
   color: var(--text);
   font-size: 14px;
   font-weight: 650;
@@ -581,6 +600,11 @@ img { max-width: 100%; }
 .top-right span { font-size: 13px; color: var(--muted); }
 .view { padding: 36px; max-width: 1080px; }
 .view[hidden] { display: none; }
+.view.view-enter { animation: accountViewEnter 360ms cubic-bezier(.16,.84,.24,1) both; }
+@keyframes accountViewEnter {
+  from { opacity: 0; transform: translateY(10px) scale(.992); filter: blur(5px); }
+  to { opacity: 1; transform: none; filter: blur(0); }
+}
 .view-head { margin-bottom: 28px; }
 .view-head h1 { font-size: 28px; letter-spacing: -.035em; }
 .view-head p { color: var(--muted); font-size: 14px; margin-top: 5px; }
@@ -664,4 +688,23 @@ img { max-width: 100%; }
   .ai-msg-site { max-width: 92%; }
   .download-box { flex-wrap: wrap; }
   .download-box .btn { margin-left: 0; width: 100%; }
+}
+
+/* Мягкие переходы между страницами без чёрного/белого экрана. */
+@view-transition { navigation: auto; }
+::view-transition-old(root) {
+  animation: fvPageOut 180ms cubic-bezier(.4,0,.2,1) both;
+}
+::view-transition-new(root) {
+  animation: fvPageIn 360ms cubic-bezier(.16,.84,.24,1) both;
+}
+@keyframes fvPageOut {
+  to { opacity: 0; transform: translateY(-6px) scale(.994); filter: blur(3px); }
+}
+@keyframes fvPageIn {
+  from { opacity: 0; transform: translateY(10px) scale(.994); filter: blur(4px); }
+  to { opacity: 1; transform: none; filter: blur(0); }
+}
+@media (prefers-reduced-motion: reduce) {
+  ::view-transition-old(root), ::view-transition-new(root) { animation-duration: 1ms; }
 }

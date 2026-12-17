@@ -58,7 +58,42 @@ internal static class Program
         WebKitNative.webkit_web_view_load_uri(webView, new Uri(indexPath).AbsoluteUri);
         GtkNative.gtk_widget_show_all(window);
         _ = _backend.Handle("{\"cmd\":\"getState\"}");
+        _ = CheckForUpdatesAsync();
         GtkNative.gtk_main();
+    }
+
+    /// <summary>
+    /// Автообновление Linux-лоадера: проверяем GitHub через AuthServer, скачиваем tar.gz
+    /// и запускаем скрытый updater-linux.sh (он заменит файлы после выхода процесса).
+    /// Ошибки сети не блокируют запуск лоадера.
+    /// </summary>
+    private static async Task CheckForUpdatesAsync()
+    {
+        try
+        {
+            var cfg = AppConfig.Load();
+            if (!cfg.UpdateCheckEnabled) return;
+
+            var update = await UpdateService.CheckAsync(cfg.AuthServerUrl);
+            if (update == null) return;
+
+            string extension = update.DownloadUrl.EndsWith(".tar.gz", StringComparison.OrdinalIgnoreCase)
+                ? ".tar.gz"
+                : "";
+            string newPath = Path.Combine(UpdateService.UpdateDir, "FluxVisualsLoader.update" + extension);
+
+            LauncherLog.Info($"Linux loader update {update.Version} available: {update.DownloadUrl}");
+            await UpdateService.DownloadAsync(update.DownloadUrl, newPath, null);
+
+            string currentExe = Environment.ProcessPath ??
+                                Path.Combine(AppContext.BaseDirectory, "FluxVisualsLoader.Linux");
+            UpdateService.ApplyAndRestart(currentExe, newPath);
+            Environment.Exit(0);
+        }
+        catch (Exception ex)
+        {
+            LauncherLog.Warn($"Linux update flow error: {ex.Message}");
+        }
     }
 
     private static void OnWindowDestroy(IntPtr instance, IntPtr args, IntPtr userData)

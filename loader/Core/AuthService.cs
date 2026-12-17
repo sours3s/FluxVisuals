@@ -171,6 +171,9 @@ public static class AuthService
             string loaderUrl = root.TryGetProperty("loaderDownloadUrl", out var lu) ? lu.GetString() ?? "" : "";
             string loaderVersion = root.TryGetProperty("loaderVersion", out var lv) ? lv.GetString() ?? "" : "";
             if (string.IsNullOrWhiteSpace(loaderVersion)) loaderVersion = Defaults.VersionFromUrl(loaderUrl);
+            string loaderLinuxUrl = root.TryGetProperty("loaderLinuxDownloadUrl", out var llu) ? llu.GetString() ?? "" : "";
+            string loaderLinuxVersion = root.TryGetProperty("loaderLinuxVersion", out var llv) ? llv.GetString() ?? "" : "";
+            if (string.IsNullOrWhiteSpace(loaderLinuxVersion)) loaderLinuxVersion = Defaults.VersionFromUrl(loaderLinuxUrl);
 
             return new ModVersionInfo
             {
@@ -178,7 +181,9 @@ public static class AuthService
                 Version = version,
                 FileName = fileName,
                 LoaderDownloadUrl = loaderUrl,
-                LoaderVersion = loaderVersion
+                LoaderVersion = loaderVersion,
+                LoaderLinuxDownloadUrl = loaderLinuxUrl,
+                LoaderLinuxVersion = loaderLinuxVersion
             };
         }
         catch
@@ -269,4 +274,6 @@ public record ModVersionInfo
     public string FileName { get; init; } = "";
     public string LoaderDownloadUrl { get; init; } = "";
     public string LoaderVersion { get; init; } = "";
+    public string LoaderLinuxDownloadUrl { get; init; } = "";
+    public string LoaderLinuxVersion { get; init; } = "";
 }
