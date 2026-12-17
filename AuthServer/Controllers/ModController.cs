@@ -64,7 +64,8 @@ public class ModController : ControllerBase
             version = "1.1.8", // маркер версии мода: лоадер по нему определяет, что jar нужно перекачать
             fileName = "fluxvisuals-1.1.8.jar",
             loaderDownloadUrl = loaderUrl,
-            loaderLinuxDownloadUrl = loaderLinuxUrl
+            loaderLinuxDownloadUrl = loaderLinuxUrl,
+            loaderLinuxVersion = "1.1.9"
         });
     }
 
