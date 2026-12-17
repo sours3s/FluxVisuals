@@ -576,7 +576,6 @@ public class ClickGui extends Screen {
         RoundedRenderer.drawRoundedRect(context, 10.0F, 10.0F, 224.0F, 54.0F, 12.0F, 1073741824);
         if (StyleConfig.clickGuiLogo) {
             if (!Watermark.drawCompactLogo(context, 39.0F, 37.0F, 25.5F, accentAt(22.0F, 20.0F))) {
-                RoundedRenderer.drawRoundedRect(context, 22.0F, 20.0F, 34.0F, 34.0F, 8.0F, accentAt(22.0F, 20.0F));
                 BrandLogo.draw(context, 26.0F, 24.0F, 26.0F);
             }
         }

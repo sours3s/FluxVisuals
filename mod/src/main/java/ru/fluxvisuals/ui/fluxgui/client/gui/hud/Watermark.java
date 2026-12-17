@@ -113,7 +113,6 @@ public final class Watermark implements HudElement {
         String primaryIcon = Hud.primaryIcon("logo");
         if (StyleConfig.watermarkLogo) {
             if (!primaryIcon.equals("logo") || !drawCompactLogo(context, logoTileX, 42.0F)) {
-                RoundedRenderer.drawRoundedRect(context, logoTileX, 42.0F, 20.0F, 19.0F, 4.0F, Hud.animatedColor(Hud.accent()));
                 float styledIconSize = IconRender.getDesignSize(primaryIcon) * Hud.primaryIconScale();
                 IconRender.draw(
                     context,
@@ -149,7 +148,6 @@ public final class Watermark implements HudElement {
     public static boolean drawCompactLogo(DrawContext context, float centerX, float centerY, float size, int color) {
         float iconX = centerX - size / 2.0F;
         float iconY = centerY - size / 2.0F;
-        drawCompactGlow(context, iconX, iconY, size, color);
         BrandLogo.draw(context, iconX, iconY, size);
         return true;
     }
