@@ -50,6 +50,8 @@ import ru.fluxvisuals.ui.fluxgui.util.policy.ClickGuiVisibilityPolicy;
 import ru.fluxvisuals.ui.fluxgui.util.render.FluxGlassPipeline;
 import ru.fluxvisuals.ui.fluxgui.util.render.RenderUtil;
 import ru.fluxvisuals.profile.Profile;
+import ru.fluxvisuals.util.color.ClientPalette;
+import ru.fluxvisuals.util.color.ColorWheel;
 import java.awt.Color;
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -471,7 +473,7 @@ public class ClickGui extends Screen {
         context.getMatrices().scale(this.scale, this.scale);
         FluxGlassPipeline.captureFrame();
         if (ru.fluxvisuals.ui.fluxgui.module.render.ClickGui.isLiquidGlassStyle()) {
-            Color selected = ru.fluxvisuals.ui.fluxgui.module.render.ClickGui.guiGlassColor.getColor();
+            Color selected = ClientPalette.resolve(ru.fluxvisuals.ui.fluxgui.module.render.ClickGui.guiGlassColor.getColor());
             int glassRgb = selected.getRGB() & 16777215;
             int glassAlpha = selected.getAlpha();
             int materialAlpha = MathHelper.clamp(Math.round(108.0F + glassAlpha * 0.45F), 108, 223);
@@ -579,7 +581,9 @@ public class ClickGui extends Screen {
             }
         }
 
-        TextRender.draw(context, "FluxVisuals @", 67.82F, 34.936F, 10.0F, -1);
+        String accountName = ru.fluxvisuals.license.LaunchGate.getUsername();
+        if (accountName == null || accountName.isBlank()) accountName = "Player";
+        TextRender.draw(context, accountName, 67.82F, 34.936F, 10.0F, -1);
         TextRender.draw(context, "Build: #1.0.40", 67.82F, 49.313F, 12.206F, -2130706433);
     }
 
@@ -662,14 +666,16 @@ public class ClickGui extends Screen {
     }
 
     String getConfigAuthorName() {
-        return ClientProfile.getUsername();
+        String accountName = ru.fluxvisuals.license.LaunchGate.getUsername();
+        return accountName == null || accountName.isBlank() ? "Player" : accountName;
     }
 
     void renderUser(DrawContext context) {
         RoundedRenderer.drawRoundedRect(context, 10.0F, 472.0F, 224.0F, 54.0F, 12.0F, 1073741824);
         MinecraftClient client = MinecraftClient.getInstance();
-        String name = "FluxVisuals @";
-        String role = Profile.role != null ? "(" + Profile.role.name() + ")" : "(User)";
+        String name = ru.fluxvisuals.license.LaunchGate.getUsername();
+        if (name == null || name.isBlank()) name = "Player";
+        String role = Profile.role == Profile.Role.ADMIN ? "(Admin)" : Profile.role == Profile.Role.USER ? "(User)" : "(Free)";
         String expiry = Profile.subscriptionEndDate != null && !Profile.subscriptionEndDate.isEmpty()
             ? "Till: " + Profile.subscriptionEndDate
             : "Till: Lifetime";
@@ -2045,7 +2051,7 @@ public class ClickGui extends Screen {
 
         boolean liquidGlass = ru.fluxvisuals.ui.fluxgui.module.render.ClickGui.isLiquidGlassStyle();
         if (liquidGlass) {
-            Color selected = ru.fluxvisuals.ui.fluxgui.module.render.ClickGui.guiGlassColor.getColor();
+            Color selected = ClientPalette.resolve(ru.fluxvisuals.ui.fluxgui.module.render.ClickGui.guiGlassColor.getColor());
             int glassRgb = selected.getRGB() & 16777215;
             int materialAlpha = MathHelper.clamp(Math.round(108.0F + selected.getAlpha() * 0.45F), 108, 223);
             Color tint = new Color(materialAlpha << 24 | glassRgb, true);
@@ -2421,7 +2427,7 @@ public class ClickGui extends Screen {
             float pX = this.getPickerX();
             float pY = 40.0F;
             float pW = 224.0F;
-            float pH = 218.0F;
+            float pH = 234.0F;
             float easedProgress = 1.0F - (float)Math.pow(1.0F - this.colorPickerProgress, 3.0);
             float pickerScale = this.colorPickerOpen ? 0.9F + 0.1F * easedProgress : 1.0F;
             float pickerDrop = this.colorPickerOpen ? 0.0F : (1.0F - easedProgress) * 20.0F;
@@ -2457,36 +2463,23 @@ public class ClickGui extends Screen {
             RoundedRenderer.drawRoundedRect(context, previewX, previewY, previewW, previewH, 4.0F, fade(col, easedProgress));
             String hex = String.format("#%06X", 16777215 & col);
             TextRender.draw(context, hex, previewX - TextRender.width(hex, 10.5F) - 6.0F, pY + 21.0F, 10.5F, fade(-2130706433, easedProgress));
-            float svX = pX + 12.0F;
-            float svY = pY + 34.0F;
-            float svW = pW - 24.0F;
-            float svH = 110.0F;
+            float wheelX = pX + 12.0F;
+            float wheelY = pY + 34.0F;
+            ColorWheel.ensureCreated();
+            RenderUtil.drawTexture(context, ColorWheel.TEXTURE_ID, wheelX, wheelY, 140.0F, 140.0F, 0.0F, 0.0F, 256.0F, 256.0F, 256.0F, 256.0F, true);
+            float[] knob = ColorWheel.point(wheelX + 70.0F, wheelY + 70.0F, 70.0F, hue, sat);
+            RenderUtil.drawCircle(context, knob[0], knob[1], 5.0F, fade(-1, easedProgress));
+            RenderUtil.drawCircle(context, knob[0], knob[1], 3.2F, fade(col, easedProgress));
+            float bBarX = pX + 12.0F;
+            float bBarY = pY + 180.0F;
+            float bBarW = pW - 24.0F;
+            float bBarH = 8.0F;
             int pureHue = Color.HSBtoRGB(hue, 1.0F, 1.0F);
-            RenderUtil.drawHorizontalGradientRect(context, svX, svY, svW, svH, fade(-1, easedProgress), fade(pureHue, easedProgress));
-            RenderUtil.drawVerticalGradientRect(context, svX, svY, svX + svW, svY + svH, 0, fade(-16777216, easedProgress));
-            float svKnobX = svX + sat * svW;
-            float svKnobY = svY + (1.0F - bri) * svH;
-            RoundedRenderer.drawRoundedRect(context, svKnobX - 4.0F, svKnobY - 4.0F, 8.0F, 8.0F, 4.0F, fade(-1, easedProgress));
-            RoundedRenderer.drawRoundedRect(context, svKnobX - 3.0F, svKnobY - 3.0F, 6.0F, 6.0F, 3.0F, fade(col, easedProgress));
-            float hBarX = pX + 12.0F;
-            float hBarY = svY + svH + 10.0F;
-            float hBarW = pW - 24.0F;
-            float hBarH = 10.0F;
-            int segs = 16;
-            float segW = hBarW / segs;
-
-            for (int s = 0; s < segs; s++) {
-                float h1 = (float)s / segs;
-                float h2 = (float)(s + 1) / segs;
-                int c1 = Color.HSBtoRGB(h1, 1.0F, 1.0F);
-                int c2 = Color.HSBtoRGB(h2, 1.0F, 1.0F);
-                RenderUtil.drawHorizontalGradientRect(context, hBarX + s * segW, hBarY, segW + 0.5F, hBarH, fade(c1, easedProgress), fade(c2, easedProgress));
-            }
-
-            float hueKnobX = hBarX + hue * hBarW;
-            RoundedRenderer.drawRoundedRect(context, hueKnobX - 2.5F, hBarY - 2.0F, 5.0F, hBarH + 4.0F, 2.5F, fade(-1, easedProgress));
+            RenderUtil.drawHorizontalGradientRect(context, bBarX, bBarY, bBarW, bBarH, fade(-16777216, easedProgress), fade(0xFF000000 | pureHue, easedProgress));
+            float briKnobX = bBarX + bri * bBarW;
+            RoundedRenderer.drawRoundedRect(context, briKnobX - 2.5F, bBarY - 2.0F, 5.0F, bBarH + 4.0F, 2.5F, fade(-1, easedProgress));
             float aBarX = pX + 12.0F;
-            float aBarY = hBarY + hBarH + 8.0F;
+            float aBarY = pY + 194.0F;
             float aBarW = pW - 24.0F;
             float aBarH = 10.0F;
             int rgbPure = col & 16777215;
@@ -2566,7 +2559,7 @@ public class ClickGui extends Screen {
             }
 
             if (liquidGlass) {
-                Color selected = ru.fluxvisuals.ui.fluxgui.module.render.ClickGui.guiGlassColor.getColor();
+                Color selected = ClientPalette.resolve(ru.fluxvisuals.ui.fluxgui.module.render.ClickGui.guiGlassColor.getColor());
                 int glassRgb = selected.getRGB() & 16777215;
                 int darkGlassRgb = new Color(
                         Math.round(selected.getRed() * 0.22F), Math.round(selected.getGreen() * 0.22F), Math.round(selected.getBlue() * 0.22F)
@@ -2714,7 +2707,7 @@ public class ClickGui extends Screen {
             float pX = this.getPickerX();
             float pY = 40.0F;
             float pW = 224.0F;
-            float pH = 218.0F;
+            float pH = 234.0F;
             if (inside(mouseX, mouseY, pX, pY, pW, pH)) {
                 float closeX = pX + pW - 28.0F;
                 float closeY = pY + 8.0F;
@@ -2725,34 +2718,31 @@ public class ClickGui extends Screen {
 
                 int col = activeColorPicker.getValue();
                 float[] hsb = Color.RGBtoHSB(col >> 16 & 0xFF, col >> 8 & 0xFF, col & 0xFF, null);
-                float svX = pX + 12.0F;
-                float svY = pY + 34.0F;
-                float svW = pW - 24.0F;
-                float svH = 110.0F;
-                if (inside(mouseX, mouseY, svX, svY, svW, svH)) {
-                    float sat = MathHelper.clamp((mouseX - svX) / svW, 0.0F, 1.0F);
-                    float bri = MathHelper.clamp(1.0F - (mouseY - svY) / svH, 0.0F, 1.0F);
-                    int newRgb = Color.HSBtoRGB(this.colorPickerHue, sat, bri);
+                float wheelCenterX = pX + 12.0F + 70.0F;
+                float wheelCenterY = pY + 34.0F + 70.0F;
+                if (ColorWheel.inside(wheelCenterX, wheelCenterY, 70.0F, mouseX, mouseY)) {
+                    float[] hs = ColorWheel.hueSat(wheelCenterX, wheelCenterY, 70.0F, mouseX, mouseY);
+                    this.colorPickerHue = hs[0];
+                    int newRgb = Color.HSBtoRGB(hs[0], hs[1], hsb[2]);
                     activeColorPicker.setValue(activeColorPicker.getAlpha() << 24 | newRgb & 16777215);
                     this.draggingSV = true;
                     return true;
                 }
 
-                float hBarX = pX + 12.0F;
-                float hBarY = svY + svH + 10.0F;
-                float hBarW = pW - 24.0F;
-                float hBarH = 10.0F;
-                if (inside(mouseX, mouseY, hBarX, hBarY - 3.0F, hBarW, hBarH + 6.0F)) {
-                    float newHue = MathHelper.clamp((mouseX - hBarX) / hBarW, 0.0F, 1.0F);
-                    this.colorPickerHue = newHue;
-                    int newRgb = Color.HSBtoRGB(newHue, hsb[1], hsb[2]);
+                float bBarX = pX + 12.0F;
+                float bBarY = pY + 180.0F;
+                float bBarW = pW - 24.0F;
+                float bBarH = 8.0F;
+                if (inside(mouseX, mouseY, bBarX, bBarY - 3.0F, bBarW, bBarH + 6.0F)) {
+                    float newBrightness = MathHelper.clamp((mouseX - bBarX) / bBarW, 0.0F, 1.0F);
+                    int newRgb = Color.HSBtoRGB(this.colorPickerHue, hsb[1], newBrightness);
                     activeColorPicker.setValue(activeColorPicker.getAlpha() << 24 | newRgb & 16777215);
                     this.draggingHue = true;
                     return true;
                 }
 
                 float aBarX = pX + 12.0F;
-                float aBarY = hBarY + hBarH + 8.0F;
+                float aBarY = pY + 194.0F;
                 float aBarW = pW - 24.0F;
                 float aBarH = 10.0F;
                 if (inside(mouseX, mouseY, aBarX, aBarY - 3.0F, aBarW, aBarH + 6.0F)) {
@@ -3250,31 +3240,25 @@ public class ClickGui extends Screen {
             int col = activeColorPicker.getValue();
             float[] hsb = Color.RGBtoHSB(col >> 16 & 0xFF, col >> 8 & 0xFF, col & 0xFF, null);
             if (this.draggingSV) {
-                float svX = pX + 12.0F;
-                float svY = pY + 34.0F;
-                float svW = pW - 24.0F;
-                float svH = 110.0F;
-                float sat = MathHelper.clamp((mouseX - svX) / svW, 0.0F, 1.0F);
-                float bri = MathHelper.clamp(1.0F - (mouseY - svY) / svH, 0.0F, 1.0F);
-                int newRgb = Color.HSBtoRGB(this.colorPickerHue, sat, bri);
+                float[] hs = ColorWheel.hueSat(pX + 12.0F + 70.0F, pY + 34.0F + 70.0F, 70.0F, mouseX, mouseY);
+                this.colorPickerHue = hs[0];
+                int newRgb = Color.HSBtoRGB(hs[0], hs[1], hsb[2]);
                 activeColorPicker.setValue(activeColorPicker.getAlpha() << 24 | newRgb & 16777215);
                 return true;
             }
 
             if (this.draggingHue) {
-                float hBarX = pX + 12.0F;
-                float hBarY = pY + 34.0F + 110.0F + 10.0F;
-                float hBarW = pW - 24.0F;
-                float newHue = MathHelper.clamp((mouseX - hBarX) / hBarW, 0.0F, 1.0F);
-                this.colorPickerHue = newHue;
-                int newRgb = Color.HSBtoRGB(newHue, hsb[1], hsb[2]);
+                float bBarX = pX + 12.0F;
+                float bBarW = pW - 24.0F;
+                float newBrightness = MathHelper.clamp((mouseX - bBarX) / bBarW, 0.0F, 1.0F);
+                int newRgb = Color.HSBtoRGB(this.colorPickerHue, hsb[1], newBrightness);
                 activeColorPicker.setValue(activeColorPicker.getAlpha() << 24 | newRgb & 16777215);
                 return true;
             }
 
             if (this.draggingAlpha) {
                 float aBarX = pX + 12.0F;
-                float aBarY = pY + 34.0F + 110.0F + 10.0F + 10.0F + 8.0F;
+                float aBarY = pY + 194.0F;
                 float aBarW = pW - 24.0F;
                 float alphaRatio = MathHelper.clamp((mouseX - aBarX) / aBarW, 0.0F, 1.0F);
                 int newAlpha = Math.round(alphaRatio * 255.0F);

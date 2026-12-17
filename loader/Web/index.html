@@ -54,6 +54,10 @@
         <svg viewBox="0 0 24 24" fill="none"><path d="M4 8h16l-1.2 12H5.2z" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/><path d="M8.5 9V6.8a3.5 3.5 0 0 1 7 0V9" stroke="currentColor" stroke-width="1.5"/></svg>
         <span>Мастерская</span>
       </div>
+      <div class="nav-item" data-page="logs">
+        <svg viewBox="0 0 24 24" fill="none"><path d="M5 3h14a2 2 0 012 2v14a2 2 0 01-2 2H5a2 2 0 01-2-2V5a2 2 0 012-2z" stroke="currentColor" stroke-width="1.5"/><path d="M7 8h10M7 12h10M7 16h7" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg>
+        <span>Логи</span>
+      </div>
       <div class="nav-item" data-page="settings">
         <svg viewBox="0 0 24 24" fill="none"><circle cx="12" cy="12" r="3" stroke="currentColor" stroke-width="1.5"/><path d="M12 2.8v2.6M12 18.6v2.6M2.8 12h2.6M18.6 12h2.6M5.5 5.5l1.9 1.9M16.6 16.6l1.9 1.9M18.5 5.5l-1.9 1.9M7.4 16.6l-1.9 1.9" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg>
         <span>Настройки</span>
@@ -231,6 +235,20 @@
             <button class="filter-reset" id="shopReset">Сбросить фильтры</button>
           </div>
         </aside>
+      </div>
+    </section>
+
+    <section class="page" id="page-logs">
+      <div class="settings-heading">
+        <div class="eyebrow">Minecraft</div>
+        <h1>Логи</h1>
+      </div>
+      <div class="game-log glass">
+        <div class="game-log-toolbar">
+          <span id="gameLogStatus">Ожидание запуска</span>
+          <button class="plain-button" id="gameLogClear">Очистить</button>
+        </div>
+        <pre id="gameLogOutput"></pre>
       </div>
     </section>
 

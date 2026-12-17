@@ -12,6 +12,7 @@ import ru.fluxvisuals.ui.fluxgui.util.ClientProfile;
 import ru.fluxvisuals.ui.fluxgui.util.render.FrameEspGlow;
 import ru.fluxvisuals.ui.fluxgui.util.render.MirageGlassPipeline;
 import java.awt.Color;
+import ru.fluxvisuals.util.color.ClientPalette;
 import java.util.HashMap;
 import java.util.Locale;
 import java.util.Map;
@@ -139,7 +140,8 @@ public final class Hud {
             boolean visible = enabled && (editing || element.hasContent());
             float target = visible ? 1.0F : 0.0F;
             float current = ELEMENT_ANIMS.getOrDefault(element.id(), 0.0F);
-            current = MathHelper.lerp(visible ? 0.055F : 0.11F, current, target);
+            float appearSpeed = element == Target.INSTANCE ? 0.18F : 0.055F;
+            current = MathHelper.lerp(visible ? appearSpeed : 0.11F, current, target);
             ELEMENT_ANIMS.put(element.id(), current);
             if (!(current < 0.035F)) {
                 float ease = current * current * (3.0F - 2.0F * current);
@@ -284,7 +286,14 @@ public final class Hud {
     }
 
     public static String playerName() {
-        return ClientProfile.getUsername();
+        try {
+            MinecraftClient client = MinecraftClient.getInstance();
+            if (client != null && client.getSession() != null) {
+                String name = client.getSession().getUsername();
+                if (name != null && !name.isBlank()) return name;
+            }
+        } catch (Exception ignored) {}
+        return "Player";
     }
 
     public void panel(DrawContext context, float x, float y, float width, float height, float radius) {
@@ -301,13 +310,14 @@ public final class Hud {
         if (shadowEnabled) {
             float shadowSigma = MathHelper.lerp(this.currentDragAnimation, 16.0F, 20.0F) * style.shadowStrength(1.0F);
             int defaultShadow = liquidGlass ? 1979711488 : -352321536;
+            if (ClientPalette.enabled()) defaultShadow = ClientPalette.argb(defaultShadow >>> 24 & 0xFF);
             int shadowColor = withAlpha(style.shadowColor(defaultShadow & 16777215), defaultShadow >>> 24 & 0xFF);
             ShadowRender.draw(context, x, y, width, height, radius, shadowSigma, fade(shadowColor, opacity));
         }
 
         boolean defaultGlow = liquidGlass && ru.fluxvisuals.ui.fluxgui.module.render.Hud.hudGlassGlow.getValue();
         if (style.glow(defaultGlow)) {
-            int defaultGlowRgb = ru.fluxvisuals.ui.fluxgui.module.render.Hud.hudGlassColor.getValue() & 16777215;
+            int defaultGlowRgb = ClientPalette.resolveRgb(ru.fluxvisuals.ui.fluxgui.module.render.Hud.hudGlassColor.getValue() & 16777215);
             int glowRgb = style.glowColor(style.accentColor(defaultGlowRgb));
             float glowStrength = style.glowStrength(ru.fluxvisuals.ui.fluxgui.module.render.Hud.hudGlowStrength.getFloatValue());
             int glowAlpha = Math.round(14.0F + glowStrength * 22.0F);
@@ -316,7 +326,7 @@ public final class Hud {
         }
 
         if (liquidGlass) {
-            Color selected = ru.fluxvisuals.ui.fluxgui.module.render.Hud.hudGlassColor.getColor();
+            Color selected = ClientPalette.resolve(ru.fluxvisuals.ui.fluxgui.module.render.Hud.hudGlassColor.getColor());
             int glassRgb = style.panelColor(selected.getRGB() & 16777215);
             int glassAlpha = style.panelOpacity(selected.getAlpha());
             int materialAlpha = MathHelper.clamp(Math.round(12.0F + glassAlpha * 0.12F), 12, 42);
@@ -335,7 +345,7 @@ public final class Hud {
                 height,
                 radius,
                 fade(withAlpha(glassRgb, tintOverlay), opacity),
-                fade(553648127, opacity),
+                fade(ClientPalette.enabled() ? ClientPalette.argb(32) : 553648127, opacity),
                 fade(withAlpha(secondRgb, Math.min(88, tintOverlay + 28)), opacity),
                 fade(withAlpha(secondRgb, Math.min(76, tintOverlay + 20)), opacity)
             );
@@ -347,7 +357,7 @@ public final class Hud {
                 Math.max(0.0F, height - 2.0F),
                 Math.max(1.0F, radius - 1.0F),
                 0.65F,
-                fade(989855743, opacity)
+                fade(ClientPalette.enabled() ? ClientPalette.argb(58) : 989855743, opacity)
             );
         } else if (style.blur(ru.fluxvisuals.ui.fluxgui.module.render.Hud.blur.getValue())) {
             MirageGlassPipeline.drawBlurAt(context, x, y, width, height, radius, 39.392F * this.scale * style.blurStrength(1.0F), opacity);
@@ -535,13 +545,14 @@ public final class Hud {
     }
 
     public static int accent() {
-        int fallback = ru.fluxvisuals.ui.fluxgui.module.render.Hud.accentColor.getValue();
-        return 0xFF000000 | INSTANCE.currentStyle().accentColor(fallback & 16777215);
+        int fallback = ClientPalette.resolveRgb(ru.fluxvisuals.ui.fluxgui.module.render.Hud.accentColor.getValue() & 16777215);
+        return 0xFF000000 | INSTANCE.currentStyle().accentColor(fallback);
     }
 
     public static int styledColor(int color) {
-        Integer styled = INSTANCE.currentStyle().textColor();
         int alpha = color >>> 24 & 0xFF;
+        if (ClientPalette.enabled()) return withAlpha(ClientPalette.rgb(), alpha);
+        Integer styled = INSTANCE.currentStyle().textColor();
         int resolved = styled == null ? color : withAlpha(styled, alpha);
         return liquidGlassReadableText(resolved);
     }

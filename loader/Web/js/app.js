@@ -108,9 +108,9 @@
   });
 
   // ---------- Окно ----------
-  $('#btnMin').addEventListener('click', () => send({ cmd: 'minimize' }));
-  $('#btnMax').addEventListener('click', () => send({ cmd: 'toggleMaximize' }));
-  $('#btnClose').addEventListener('click', () => send({ cmd: 'close' }));
+  $('#btnMin').addEventListener('pointerdown', (e) => { e.preventDefault(); send({ cmd: 'minimize' }); });
+  $('#btnMax').addEventListener('pointerdown', (e) => { e.preventDefault(); send({ cmd: 'toggleMaximize' }); });
+  $('#btnClose').addEventListener('pointerdown', (e) => { e.preventDefault(); send({ cmd: 'close' }); });
   $('.tb-drag').addEventListener('mousedown', (e) => {
     if (e.button === 0 && e.target === e.currentTarget) send({ cmd: 'drag' });
   });
@@ -311,7 +311,6 @@
           $('#btnLaunch').disabled = false;
           toast('Minecraft запущен!');
           setTimeout(hideProgress, 400);
-          setTimeout(() => send({ cmd: 'close' }), 700);
         } else if (msg.state === 'error') {
           launching = false;
           $('#btnLaunch').disabled = false;
@@ -355,8 +354,27 @@
       case 'configSaved':
         toast('Настройки сохранены');
         break;
+      case 'gameLog':
+        appendGameLog(msg.line || '');
+        break;
+      case 'gameExited':
+        appendGameLog('[process] Minecraft exited: ' + (msg.code ?? 'unknown'));
+        toast('Minecraft завершён');
+        break;
     }
   }
+
+  // ---------- Логи игры ----------
+  function appendGameLog(line) {
+    const out = $('#gameLogOutput');
+    if (!out) return;
+    out.textContent += (out.textContent ? '\n' : '') + line;
+    if (out.textContent.length > 200000) out.textContent = out.textContent.slice(-100000);
+    out.scrollTop = out.scrollHeight;
+  }
+
+  const clearLog = $('#gameLogClear');
+  if (clearLog) clearLog.addEventListener('click', () => { const out = $('#gameLogOutput'); if (out) out.textContent = ''; });
 
   // ---------- Главная ----------
   function renderHome(cfg) {

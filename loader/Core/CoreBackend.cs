@@ -210,8 +210,9 @@ public class CoreBackend
             return;
         }
 
-        _session = new GameSession(_cfg, (step, percent, message) =>
-            Post(new { ev = "progress", step, percent = Math.Round(percent, 1), message }));
+        _session = new GameSession(_cfg,
+            (step, percent, message) => Post(new { ev = "progress", step, percent = Math.Round(percent, 1), message }),
+            line => Post(new { ev = "gameLog", line }));
 
         await Task.Run(async () =>
         {

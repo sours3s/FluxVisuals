@@ -111,9 +111,9 @@ body {
   backdrop-filter: blur(28px) saturate(150%);
   box-shadow: inset 0 1px 0 rgba(255,255,255,.1), 0 8px 28px rgba(0,0,0,.24); }
 .brand { display: flex; align-items: center; gap: 11px; flex-shrink: 0; }
-.brand-logo { width: 29px; height: 29px; border-radius: 9px; overflow: hidden; border: 1px solid rgba(255,255,255,.18);
+.brand-logo { width: 29px; height: 29px; border-radius: 9px; overflow: visible; border: 0; background: transparent;
   box-shadow: 0 0 18px rgba(var(--accent-rgb), .35); }
-.brand-logo img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.brand-logo img { width: 100%; height: 100%; object-fit: contain; display: block; background: transparent; filter: none; }
 .brand-name { font-size: 15px; font-weight: 800; letter-spacing: .2px; }
 .tb-drag { flex: 1; min-width: 12px; height: 100%; cursor: move; }
 .downloads-button { position: relative; width: 38px; height: 36px; display: grid; place-items: center; flex-shrink: 0;
@@ -133,6 +133,15 @@ body {
 .window-button svg { width: 13px; height: 13px; }
 .window-button:hover { background: rgba(255,255,255,.09); color: #fff; }
 .window-button-close:hover { background: linear-gradient(135deg, #ef4a67, #cf2e4c); color: #fff; }
+/* Linux/WebKitGTK: никаких системно-белых нативных индикаторов на SVG-кнопках. */
+.window-controls { -webkit-appearance: none; appearance: none; }
+.window-button { -webkit-appearance: none; appearance: none; min-width: 36px; min-height: 34px; padding: 0; }
+.window-button svg { pointer-events: none; stroke: currentColor; }
+.window-button:focus { outline: none; }
+.window-button:active { background: rgba(255,255,255,.16); transform: scale(.96); }
+.window-button-close { color: #c7cad9; }
+.window-button-close:active { background: #b5263e; }
+
 
 /* ---------- Монитор загрузок ---------- */
 .download-panel { position: fixed; z-index: 50; top: 64px; right: 14px; width: 350px; max-height: 430px;
@@ -496,9 +505,9 @@ input[type=range]::-webkit-slider-thumb { -webkit-appearance: none; width: 18px;
 .login-overlay.show, .progress-overlay.show { display: grid; animation: fade-in .25s ease; }
 @keyframes fade-in { from { opacity: 0; } to { opacity: 1; } }
 .login-card { width: 400px; padding: 36px; border-radius: 22px; text-align: center; animation: card-in .35s var(--ease); }
-.login-logo { display: block; width: 64px; height: 64px; margin: 0 auto 14px; border-radius: 17px; overflow: hidden; border: 1px solid rgba(255,255,255,.2);
+.login-logo { display: block; width: 64px; height: 64px; margin: 0 auto 14px; border-radius: 17px; overflow: visible; border: 0; background: transparent;
   box-shadow: 0 0 28px rgba(var(--accent-rgb), .35); }
-.login-logo img { width: 100%; height: 100%; object-fit: cover; }
+.login-logo img { width: 100%; height: 100%; object-fit: contain; background: transparent; }
 .login-title { font-size: 24px; font-weight: 850; letter-spacing: .2px; }
 .login-card > p { font-size: 13px; color: var(--muted); margin: 6px 0 22px; }
 .login-field { display: block; text-align: left; margin-bottom: 14px; }
@@ -572,3 +581,7 @@ input[type=range]::-webkit-slider-thumb { -webkit-appearance: none; width: 18px;
   .shop-side, .shop-side-inner { width: 224px; }
   .shop-side { flex-basis: 224px; }
 }
+.game-log { height: 520px; display: flex; flex-direction: column; overflow: hidden; }
+.game-log-toolbar { height: 44px; display: flex; align-items: center; justify-content: space-between; padding: 0 14px; border-bottom: 1px solid rgba(255,255,255,.08); color: var(--muted); }
+.game-log-toolbar button { color: var(--muted); background: transparent; border: 0; cursor: pointer; }
+#gameLogOutput { flex: 1; margin: 0; padding: 12px 14px; overflow: auto; white-space: pre-wrap; word-break: break-word; background: #080a10; color: #d8dbe6; font-family: "JetBrains Mono", monospace; font-size: 11px; line-height: 1.55; }

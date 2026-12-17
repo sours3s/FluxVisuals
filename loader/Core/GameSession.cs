@@ -11,19 +11,22 @@ namespace FluxVisualsLoader.Core;
 public class GameSession
 {
     public delegate void ProgressHandler(string step, double percent, string message);
+    public delegate void LogHandler(string line);
 
     private readonly AppConfig _cfg;
     private readonly ProgressHandler _progress;
+    private readonly LogHandler? _log;
 
     // Одноразовый launch-тикет: доказательство для мода, что игра запущена через лоадер.
     private string? _launchTicket;
     private string? _launchChallenge;
     private string? _authServerUrl;
 
-    public GameSession(AppConfig cfg, ProgressHandler progress)
+    public GameSession(AppConfig cfg, ProgressHandler progress, LogHandler? log = null)
     {
         _cfg = cfg;
         _progress = progress;
+        _log = log;
     }
 
     public AppConfig Config => _cfg;
@@ -254,13 +257,22 @@ public class GameSession
         // вывод игры пишем в файл, чтобы видеть краш/ошибки
         string logsDir = Path.Combine(gameDir, "logs");
         Directory.CreateDirectory(logsDir);
-        PumpOutput(process.StandardOutput, Path.Combine(logsDir, "java-stdout.log"));
-        PumpOutput(process.StandardError, Path.Combine(logsDir, "java-stderr.log"));
+        PumpOutput(process.StandardOutput, Path.Combine(logsDir, "java-stdout.log"), _log);
+        PumpOutput(process.StandardError, Path.Combine(logsDir, "java-stderr.log"), _log);
+        Task.Run(async () =>
+        {
+            try
+            {
+                await process.WaitForExitAsync();
+                _log?.Invoke("[process] Minecraft exited: " + process.ExitCode);
+            }
+            catch { }
+        });
 
         _progress("launch", 100, "Minecraft запущен");
     }
 
-    private static void PumpOutput(TextReader reader, string file)
+    private static void PumpOutput(TextReader reader, string file, LogHandler? log)
     {
         Task.Run(() =>
         {
@@ -268,7 +280,11 @@ public class GameSession
             {
                 using var writer = new StreamWriter(file, append: true) { AutoFlush = true };
                 string? line;
-                while ((line = reader.ReadLine()) != null) writer.WriteLine(line);
+                while ((line = reader.ReadLine()) != null)
+                {
+                    writer.WriteLine(line);
+                    log?.Invoke(line);
+                }
             }
             catch { }
         });
