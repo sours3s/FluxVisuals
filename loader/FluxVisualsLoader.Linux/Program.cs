@@ -205,7 +205,10 @@ internal static class Program
             else GtkNative.gtk_window_maximize(window);
         }
         public void Close() => GtkNative.gtk_widget_destroy(window);
-        public void Drag() { }
+        public void Drag()
+        {
+            GtkNative.gtk_window_begin_move_drag(window, 1, 0, 0, 0);
+        }
 
         public void Invoke(Action action)
         {
@@ -221,6 +224,7 @@ internal static class Program
         [DllImport(Gtk, CallingConvention = CallingConvention.Cdecl)] internal static extern void gtk_window_set_title(IntPtr window, [MarshalAs(UnmanagedType.LPUTF8Str)] string title);
         [DllImport(Gtk, CallingConvention = CallingConvention.Cdecl)] internal static extern void gtk_window_set_default_size(IntPtr window, int width, int height);
         [DllImport(Gtk, CallingConvention = CallingConvention.Cdecl)] internal static extern void gtk_window_iconify(IntPtr window);
+        [DllImport(Gtk, CallingConvention = CallingConvention.Cdecl)] internal static extern void gtk_window_begin_move_drag(IntPtr window, int button, int rootX, int rootY, uint timestamp);
         [DllImport(Gtk, CallingConvention = CallingConvention.Cdecl)] internal static extern void gtk_window_maximize(IntPtr window);
         [DllImport(Gtk, CallingConvention = CallingConvention.Cdecl)] internal static extern void gtk_window_unmaximize(IntPtr window);
         [DllImport(Gtk, CallingConvention = CallingConvention.Cdecl)] internal static extern int gtk_window_is_maximized(IntPtr window);

@@ -51,6 +51,16 @@ public class AppConfig
     [JsonPropertyName("authToken")] public string AuthToken { get; set; } = "";
     [JsonPropertyName("updateCheckEnabled")] public bool UpdateCheckEnabled { get; set; } = true;
 
+    // --- Linux game optimizations (Windows ignores these) ---
+    /// <summary>Force NVIDIA PRIME offload for the Minecraft Java process on hybrid laptops.</summary>
+    [JsonPropertyName("linuxUseNvidia")] public bool LinuxUseNvidia { get; set; } = true;
+    /// <summary>Wrap Minecraft with gamemoderun when available.</summary>
+    [JsonPropertyName("linuxUseGamemode")] public bool LinuxUseGamemode { get; set; } = true;
+    /// <summary>Wrap Minecraft with MangoHud when available.</summary>
+    [JsonPropertyName("linuxMangoHud")] public bool LinuxMangoHud { get; set; } = false;
+    /// <summary>Extra JVM args for Linux (space-separated), e.g. -XX:+UseZGC.</summary>
+    [JsonPropertyName("linuxExtraJvmArgs")] public string LinuxExtraJvmArgs { get; set; } = "";
+
     /// <summary>config.json лежит в %LOCALAPPDATA%\FluxVisuals — стабильное место,
     /// не зависящее от расположения exe (рабочий стол, загрузки и т.п.).
     /// Переживает автообновление и перенос exe.</summary>
@@ -111,6 +121,7 @@ public class AppConfig
                 {
                     gc.AuthToken = cfg.AuthToken;
                     gc.AuthServerUrl = cfg.AuthServerUrl;
+                    gc.RamMb = cfg.RamMb > 0 ? cfg.RamMb : gc.RamMb;
                     gc.IsAdmin = cfg.IsAdmin;
                     gc.Role = cfg.Role;
                     gc.HasAccess = cfg.HasAccess;
