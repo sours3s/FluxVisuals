@@ -103,7 +103,7 @@ public abstract class GameRendererMixin {
          at = @At(value = "INVOKE",
                target = "Lnet/minecraft/client/render/GameRenderer;renderHand(FZLorg/joml/Matrix4f;)V")
    )
-   private void fluxvisuals$handGlow(float tickDelta, boolean hand, Matrix4f projection,
+   private void fluxvisuals$handGlow(GameRenderer instance, float tickDelta, boolean hand, Matrix4f projection,
          Operation<Void> original) {
       if (!HandGlow.isActive()) {
          original.call(tickDelta, hand, projection);
