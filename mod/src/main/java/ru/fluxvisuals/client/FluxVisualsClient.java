@@ -103,6 +103,9 @@ public class FluxVisualsClient implements ClientModInitializer {
       BindingManager.getInstance().initialize();
       ru.fluxvisuals.ui.gui.widget.settings.TooltipManager.registerAll();
 
+      ru.fluxvisuals.ui.fluxgui.module.render.Markers.INSTANCE.ensureLoaded();
+      EventManager.register(ru.fluxvisuals.markers.MarkerSystem.INSTANCE);
+
       if (this.configManager != null) {
          this.configManager.load();
          if (this.configManager.findConfig("default") != null) {

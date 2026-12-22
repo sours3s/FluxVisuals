@@ -242,11 +242,12 @@ public class ClickGui extends Screen {
     static final ClickGui$SidebarEntry[] SIDEBAR = new ClickGui$SidebarEntry[]{
         new ClickGui$SidebarEntry(Category.VISUALS, "star", "star", 1.25F),
         new ClickGui$SidebarEntry(Category.UTILITY, "command", "command_large", 1.0F),
+        new ClickGui$SidebarEntry(Category.MARKS, "star", "star", 1.1F),
         new ClickGui$SidebarEntry(Category.CONFIGS, "list", "list", 1.05F),
         new ClickGui$SidebarEntry(Category.FRIENDS, "person", "person", 1.1F),
         new ClickGui$SidebarEntry(Category.COSMETICS, "flask", "flask", 1.08F)
     };
-    static Category selectedCategory = Category.VISUALS;
+    public static Category selectedCategory = Category.VISUALS;
     static int eventsTab = 0;
     static int eventsServer = 0;
     static final Set<String> EVENT_FILTERS = new HashSet<>();
@@ -262,6 +263,8 @@ public class ClickGui extends Screen {
     static boolean friendsSearchFocus = false;
     static float friendsScroll = 0.0F;
     static float friendsTargetScroll = 0.0F;
+    static int marksTab = 0;
+    static int markerBindCapture = -1; // 0 add,1 mini,2 menu,3 remove
     static final Map<String, Float> CONFIG_ENTRY_ANIMS = new HashMap<>();
     static final Map<String, Float> CONFIG_HOVER_ANIMS = new HashMap<>();
     static int cosmeticsTab = 0;
@@ -1054,18 +1057,40 @@ public class ClickGui extends Screen {
     }
 
     void renderMarkersPage(DrawContext context, float mouseX, float mouseY) {
+        Markers markers = Markers.INSTANCE;
+        markers.ensureLoaded();
         float pageX = 257.0F;
         float pageW = 720.0F;
         float y = 72.0F;
+
+        String[] tabs = new String[]{"Метки", "Настройки", "Хоткеи"};
+        float tabW = 120.0F;
+        for (int i = 0; i < tabs.length; i++) {
+            float tx = pageX + i * (tabW + 8.0F);
+            boolean sel = marksTab == i;
+            RoundedRenderer.drawRoundedRect(context, tx, y, tabW, 30.0F, 8.0F, sel ? accentAt(tx, y) : 1073741824);
+            TextRender.draw(context, tabs[i], tx + 12.0F, y + 20.0F, 12.0F, sel ? -1 : -2130706433);
+        }
+
+        float contentY = y + 40.0F;
+        if (marksTab == 1) {
+            renderMarkersSettings(context, mouseX, mouseY, pageX, contentY, pageW);
+            return;
+        }
+        if (marksTab == 2) {
+            renderMarkersHotkeys(context, mouseX, mouseY, pageX, contentY, pageW);
+            return;
+        }
+
         float formH = 208.0F;
-        float listY = y + formH + 10.0F;
+        float listY = contentY + formH + 10.0F;
         float listH = 536.0F - listY - 10.0F;
-        RoundedRenderer.drawRoundedRect(context, pageX, y, pageW, formH, 12.0F, 1073741824);
-        float pad = 14.0F;
-        float innerX = pageX + pad;
-        float innerW = pageW - pad * 2.0F;
-        TextRender.draw(context, "Создать метку", innerX, y + 24.0F, 14.85F, -1);
-        float nameY = y + 35.0F;
+        float innerX = pageX + 14.0F;
+        float innerW = pageW - 28.0F;
+        RoundedRenderer.drawRoundedRect(context, pageX, contentY, pageW, formH, 12.0F, 1073741824);
+        TextRender.draw(context, "Добавить новую метку", pageX + 14.0F, contentY + 26.0F, 14.85F, -1);
+
+        float nameY = contentY + 35.0F;
         this.renderMarkerInput(context, this.markerNameInput, "Название метки", innerX, nameY, innerW, 32.0F, this.markerInputFocus == 1);
         float coordsY = nameY + 38.0F;
         float coordGap = 6.0F;
@@ -1073,14 +1098,15 @@ public class ClickGui extends Screen {
         this.renderMarkerInput(context, this.markerXInput, "X", innerX, coordsY, coordW, 32.0F, this.markerInputFocus == 2);
         this.renderMarkerInput(context, this.markerYInput, "Y", innerX + coordW + coordGap, coordsY, coordW, 32.0F, this.markerInputFocus == 3);
         this.renderMarkerInput(context, this.markerZInput, "Z", innerX + (coordW + coordGap) * 2.0F, coordsY, coordW, 32.0F, this.markerInputFocus == 4);
+
         float iconsY = coordsY + 38.0F;
         float iconGap = 3.0F;
         float iconBox = (innerW - iconGap * (Markers.MARK_ICON_CHARS.length - 1)) / Markers.MARK_ICON_CHARS.length;
-
         for (int i = 0; i < Markers.MARK_ICON_CHARS.length; i++) {
             float iconX = innerX + i * (iconBox + iconGap);
             boolean selected = this.selectedMarkerIcon == i;
-            RoundedRenderer.drawRoundedRect(context, iconX, iconsY, iconBox, 29.0F, 6.0F, selected ? fade(accentAt(iconX, iconsY), 0.42F) : 603979776);
+            boolean hovered = inside(mouseX, mouseY, iconX, iconsY, iconBox, 29.0F);
+            RoundedRenderer.drawRoundedRect(context, iconX, iconsY, iconBox, 29.0F, 6.0F, selected ? fade(accentAt(iconX, iconsY), 0.42F) : (hovered ? 704643072 : 603979776));
             float iconDrawSize = 21.0F;
             float iconDrawX = iconX + (iconBox - iconDrawSize) / 2.0F;
             if (!IconTtfBridge.tryDrawIconsFontChar(context, Markers.MARK_ICON_CHARS[i], iconDrawX, iconsY + 4.0F, iconDrawSize, selected ? -1 : -2130706433)) {
@@ -1089,10 +1115,7 @@ public class ClickGui extends Screen {
         }
 
         float controlsY = iconsY + 36.0F;
-        int[] colors = new int[]{
-            this.markerBackgroundColor.getValue(), this.markerTextColor.getValue(), this.markerIconColor.getValue(), Markers.iconBackgroundColor.getValue()
-        };
-
+        int[] colors = new int[]{this.markerBackgroundColor.getValue(), this.markerTextColor.getValue(), this.markerIconColor.getValue(), Markers.iconBackgroundColor.getValue()};
         for (int ix = 0; ix < MARKER_COLOR_LABELS.length; ix++) {
             String label = MARKER_COLOR_LABELS[ix];
             float labelX = markerColorLabelX(innerX, ix);
@@ -1116,12 +1139,76 @@ public class ClickGui extends Screen {
         RoundedRenderer.drawRoundedRect(context, sliderX + sliderW * ratio - 5.0F, sliderY - 3.0F, 10.0F, 10.0F, 5.0F, -1);
         TextRender.draw(context, sizeText, sizeX + sizeW - TextRender.width(sizeText, 10.5F), controlsY + 20.0F, 10.5F, -2130706433);
         boolean createHover = inside(mouseX, mouseY, createX, controlsY, createW, 32.0F);
-        RoundedRenderer.drawRoundedRect(
-            context, createX, controlsY, createW, 32.0F, 8.0F, createHover ? accentAt(createX, controlsY) : fade(accentAt(createX, controlsY), 0.72F)
-        );
+        RoundedRenderer.drawRoundedRect(context, createX, controlsY, createW, 32.0F, 8.0F, createHover ? accentAt(createX, controlsY) : fade(accentAt(createX, controlsY), 0.72F));
         String create = "Создать метку";
         TextRender.draw(context, create, createX + (createW - TextRender.width(create, 12.0F)) / 2.0F, controlsY + 20.5F, 12.0F, -1);
         this.renderMarkersList(context, pageX, listY, pageW, listH, mouseX, mouseY);
+    }
+
+    void renderMarkersSettings(DrawContext context, float mouseX, float mouseY, float pageX, float y, float pageW) {
+        Markers m = Markers.INSTANCE;
+        RoundedRenderer.drawRoundedRect(context, pageX, y, pageW, 330.0F, 12.0F, 1073741824);
+        TextRender.draw(context, "Настройки меток", pageX + 14.0F, y + 26.0F, 14.85F, -1);
+        TextRender.draw(context, "Всё настраивается здесь (отдельная вкладка, без модуля в Visuals).", pageX + 14.0F, y + 44.0F, 10.8F, -2130706433);
+
+        float rowY = y + 64.0F;
+        drawMarkerToggleRow(context, pageX + 14.0F, rowY, pageW - 28.0F, "Показывать метки", m.enabled, mouseX, mouseY); rowY += 34.0F;
+        drawMarkerToggleRow(context, pageX + 14.0F, rowY, pageW - 28.0F, "Через стены", m.throughWalls, mouseX, mouseY); rowY += 34.0F;
+        drawMarkerToggleRow(context, pageX + 14.0F, rowY, pageW - 28.0F, "Beam (луч)", m.beam, mouseX, mouseY); rowY += 34.0F;
+        drawMarkerToggleRow(context, pageX + 14.0F, rowY, pageW - 28.0F, "Название и дистанция", m.labels, mouseX, mouseY); rowY += 34.0F;
+        drawMarkerToggleRow(context, pageX + 14.0F, rowY, pageW - 28.0F, "Координаты в подписи", m.coordinates, mouseX, mouseY); rowY += 34.0F;
+        drawMarkerToggleRow(context, pageX + 14.0F, rowY, pageW - 28.0F, "Пульсация", m.pulse, mouseX, mouseY); rowY += 40.0F;
+
+        drawMarkerSliderRow(context, pageX + 14.0F, rowY, pageW - 28.0F, "Макс. дистанция", m.maxDistance, 32.0F, 4096.0F, "m"); rowY += 38.0F;
+        drawMarkerSliderRow(context, pageX + 14.0F, rowY, pageW - 28.0F, "Размер", m.markerScale, 0.6F, 2.5F, "x"); rowY += 38.0F;
+        drawMarkerSliderRow(context, pageX + 14.0F, rowY, pageW - 28.0F, "Высота beam", m.beamHeight, 4.0F, 96.0F, "");
+    }
+
+    void renderMarkersHotkeys(DrawContext context, float mouseX, float mouseY, float pageX, float y, float pageW) {
+        Markers m = Markers.INSTANCE;
+        RoundedRenderer.drawRoundedRect(context, pageX, y, pageW, 260.0F, 12.0F, 1073741824);
+        TextRender.draw(context, "Горячие клавиши меток", pageX + 14.0F, y + 26.0F, 14.85F, -1);
+        TextRender.draw(context, "Нажми на кнопку и затем клавишу. Esc — отмена. Backspace/Delete — снять бинд.", pageX + 14.0F, y + 44.0F, 10.8F, -2130706433);
+
+        drawMarkerBindRow(context, pageX + 14.0F, y + 70.0F, pageW - 28.0F, "Добавить метку", m.addMarkerKey, 0, mouseX, mouseY);
+        drawMarkerBindRow(context, pageX + 14.0F, y + 108.0F, pageW - 28.0F, "Открыть мини-GUI меток", m.openMiniGuiKey, 1, mouseX, mouseY);
+        drawMarkerBindRow(context, pageX + 14.0F, y + 146.0F, pageW - 28.0F, "Открыть вкладку Метки", m.openMenuKey, 2, mouseX, mouseY);
+        drawMarkerBindRow(context, pageX + 14.0F, y + 184.0F, pageW - 28.0F, "Удалить ближайшую метку", m.removeNearestKey, 3, mouseX, mouseY);
+    }
+
+    void drawMarkerToggleRow(DrawContext context, float x, float y, float w, String label, boolean value, float mouseX, float mouseY) {
+        RoundedRenderer.drawRoundedRect(context, x, y, w, 28.0F, 7.0F, 805306368);
+        TextRender.draw(context, label, x + 10.0F, y + 18.5F, 12.0F, -1);
+        float bx = x + w - 42.0F;
+        boolean hover = inside(mouseX, mouseY, bx, y + 5.0F, 32.0F, 18.0F);
+        RoundedRenderer.drawRoundedRect(context, bx, y + 5.0F, 32.0F, 18.0F, 9.0F, value ? accentAt(bx, y) : (hover ? 1291845631 : 939524096));
+        float knobX = value ? bx + 17.0F : bx + 3.0F;
+        RoundedRenderer.drawRoundedRect(context, knobX, y + 8.0F, 12.0F, 12.0F, 6.0F, -1);
+    }
+
+    void drawMarkerSliderRow(DrawContext context, float x, float y, float w, String label, float value, float min, float max, String suffix) {
+        TextRender.draw(context, label, x, y + 12.0F, 11.5F, -1);
+        String valueText = suffix.equals("x") ? String.format(Locale.ROOT, "%.2f%s", value, suffix)
+            : (suffix.equals("m") ? String.format(Locale.ROOT, "%.0f%s", value, suffix) : String.format(Locale.ROOT, "%.0f", value));
+        TextRender.draw(context, valueText, x + w - TextRender.width(valueText, 10.5F), y + 12.0F, 10.5F, -2130706433);
+        float sx = x + 170.0F;
+        float sw = w - 220.0F;
+        float sy = y + 8.0F;
+        RoundedRenderer.drawRoundedRect(context, sx, sy, sw, 4.0F, 2.0F, 872415231);
+        float t = MathHelper.clamp((value - min) / (max - min), 0.0F, 1.0F);
+        RoundedRenderer.drawRoundedRect(context, sx, sy, sw * t, 4.0F, 2.0F, accentAt(sx, sy));
+        RoundedRenderer.drawRoundedRect(context, sx + sw * t - 3.0F, sy - 3.0F, 6.0F, 10.0F, 3.0F, -1);
+    }
+
+    void drawMarkerBindRow(DrawContext context, float x, float y, float w, String label, int key, int captureId, float mouseX, float mouseY) {
+        RoundedRenderer.drawRoundedRect(context, x, y, w, 30.0F, 8.0F, 805306368);
+        TextRender.draw(context, label, x + 10.0F, y + 20.0F, 12.0F, -1);
+        String keyText = markerBindCapture == captureId ? "..." : ru.fluxvisuals.util.render.utils.KeyUtil.getKey(key);
+        float bw = Math.max(72.0F, TextRender.width(keyText, 11.0F) + 20.0F);
+        float bx = x + w - bw - 8.0F;
+        boolean hover = inside(mouseX, mouseY, bx, y + 5.0F, bw, 20.0F);
+        RoundedRenderer.drawRoundedRect(context, bx, y + 5.0F, bw, 20.0F, 6.0F, markerBindCapture == captureId ? accentAt(bx, y) : (hover ? 1291845631 : 939524096));
+        TextRender.draw(context, keyText, bx + (bw - TextRender.width(keyText, 11.0F)) / 2.0F, y + 19.0F, 11.0F, -1);
     }
 
     void renderMarkerInput(DrawContext context, String value, String placeholder, float x, float y, float width, float height, boolean focused) {
@@ -1218,15 +1305,54 @@ public class ClickGui extends Screen {
             return true;
         }
 
+        Markers m = Markers.INSTANCE;
+        m.ensureLoaded();
+
         float pageX = 257.0F;
         float pageW = 720.0F;
         float y = 72.0F;
+        float tabW = 120.0F;
+        for (int i = 0; i < 3; i++) {
+            float tx = pageX + i * (tabW + 8.0F);
+            if (inside(mouseX, mouseY, tx, y, tabW, 30.0F)) {
+                marksTab = i;
+                markerBindCapture = -1;
+                this.markerInputFocus = 0;
+                return true;
+            }
+        }
+
+        float contentY = y + 40.0F;
+        if (marksTab == 1) {
+            float rowY = contentY + 64.0F;
+            if (toggleHit(mouseX, mouseY, pageX + 14.0F, rowY, pageW - 28.0F)) { m.enabled = !m.enabled; m.save(); return true; } rowY += 34.0F;
+            if (toggleHit(mouseX, mouseY, pageX + 14.0F, rowY, pageW - 28.0F)) { m.throughWalls = !m.throughWalls; m.save(); return true; } rowY += 34.0F;
+            if (toggleHit(mouseX, mouseY, pageX + 14.0F, rowY, pageW - 28.0F)) { m.beam = !m.beam; m.save(); return true; } rowY += 34.0F;
+            if (toggleHit(mouseX, mouseY, pageX + 14.0F, rowY, pageW - 28.0F)) { m.labels = !m.labels; m.save(); return true; } rowY += 34.0F;
+            if (toggleHit(mouseX, mouseY, pageX + 14.0F, rowY, pageW - 28.0F)) { m.coordinates = !m.coordinates; m.save(); return true; } rowY += 34.0F;
+            if (toggleHit(mouseX, mouseY, pageX + 14.0F, rowY, pageW - 28.0F)) { m.pulse = !m.pulse; m.save(); return true; } rowY += 40.0F;
+
+            if (sliderHit(mouseX, mouseY, pageX + 14.0F, rowY, pageW - 28.0F)) { m.maxDistance = sliderValue(mouseX, pageX + 14.0F, pageW - 28.0F, 32.0F, 4096.0F); m.save(); return true; } rowY += 38.0F;
+            if (sliderHit(mouseX, mouseY, pageX + 14.0F, rowY, pageW - 28.0F)) { m.markerScale = sliderValue(mouseX, pageX + 14.0F, pageW - 28.0F, 0.6F, 2.5F); m.save(); return true; } rowY += 38.0F;
+            if (sliderHit(mouseX, mouseY, pageX + 14.0F, rowY, pageW - 28.0F)) { m.beamHeight = sliderValue(mouseX, pageX + 14.0F, pageW - 28.0F, 4.0F, 96.0F); m.save(); return true; }
+            return true;
+        }
+
+        if (marksTab == 2) {
+            if (bindRowHit(mouseX, mouseY, pageX + 14.0F, contentY + 70.0F, pageW - 28.0F)) { markerBindCapture = markerBindCapture == 0 ? -1 : 0; return true; }
+            if (bindRowHit(mouseX, mouseY, pageX + 14.0F, contentY + 108.0F, pageW - 28.0F)) { markerBindCapture = markerBindCapture == 1 ? -1 : 1; return true; }
+            if (bindRowHit(mouseX, mouseY, pageX + 14.0F, contentY + 146.0F, pageW - 28.0F)) { markerBindCapture = markerBindCapture == 2 ? -1 : 2; return true; }
+            if (bindRowHit(mouseX, mouseY, pageX + 14.0F, contentY + 184.0F, pageW - 28.0F)) { markerBindCapture = markerBindCapture == 3 ? -1 : 3; return true; }
+            markerBindCapture = -1;
+            return true;
+        }
+
         float formH = 208.0F;
-        float listY = y + formH + 10.0F;
+        float listY = contentY + formH + 10.0F;
         float listH = 536.0F - listY - 10.0F;
         float innerX = pageX + 14.0F;
         float innerW = pageW - 28.0F;
-        float nameY = y + 35.0F;
+        float nameY = contentY + 35.0F;
         if (inside(mouseX, mouseY, innerX, nameY, innerW, 32.0F)) {
             this.markerInputFocus = 1;
             return true;
@@ -1235,7 +1361,6 @@ public class ClickGui extends Screen {
         float coordsY = nameY + 38.0F;
         float coordGap = 6.0F;
         float coordW = (innerW - coordGap * 2.0F) / 3.0F;
-
         for (int i = 0; i < 3; i++) {
             float coordX = innerX + i * (coordW + coordGap);
             if (inside(mouseX, mouseY, coordX, coordsY, coordW, 32.0F)) {
@@ -1247,7 +1372,6 @@ public class ClickGui extends Screen {
         float iconsY = coordsY + 38.0F;
         float iconGap = 3.0F;
         float iconBox = (innerW - iconGap * (Markers.MARK_ICON_CHARS.length - 1)) / Markers.MARK_ICON_CHARS.length;
-
         for (int ix = 0; ix < Markers.MARK_ICON_CHARS.length; ix++) {
             float iconX = innerX + ix * (iconBox + iconGap);
             if (inside(mouseX, mouseY, iconX, iconsY, iconBox, 29.0F)) {
@@ -1259,7 +1383,6 @@ public class ClickGui extends Screen {
 
         float controlsY = iconsY + 36.0F;
         ColorSetting[] colorSettings = new ColorSetting[]{this.markerBackgroundColor, this.markerTextColor, this.markerIconColor, Markers.iconBackgroundColor};
-
         for (int ixx = 0; ixx < colorSettings.length; ixx++) {
             float swatchX = markerColorSwatchX(innerX, ixx);
             if (inside(mouseX, mouseY, swatchX, controlsY + 8.0F, 16.0F, 16.0F)) {
@@ -1294,12 +1417,11 @@ public class ClickGui extends Screen {
             float entryH = 52.0F;
             float gap = 7.0F;
             List<Markers$MarkerData> list = markers.getMarkers();
-
             for (int ixxx = 0; ixxx < list.size(); ixxx++) {
                 float entryY = listTop + ixxx * (entryH + gap) - this.markerListScroll;
                 float deleteX = pageX + pageW - 42.0F;
                 if (entryY + entryH >= listTop && entryY <= listBottom && inside(mouseX, mouseY, deleteX, entryY + 13.0F, 25.0F, 25.0F)) {
-                    list.remove(ixxx);
+                    markers.removeMarker(ixxx);
                     this.markerInputFocus = 0;
                     return true;
                 }
@@ -1308,6 +1430,30 @@ public class ClickGui extends Screen {
 
         this.markerInputFocus = 0;
         return true;
+    }
+
+    private static boolean toggleHit(float mx, float my, float x, float y, float w) {
+        float bx = x + w - 42.0F;
+        return inside(mx, my, bx, y + 5.0F, 32.0F, 18.0F);
+    }
+
+    private static boolean sliderHit(float mx, float my, float x, float y, float w) {
+        float sx = x + 170.0F;
+        float sw = w - 220.0F;
+        return inside(mx, my, sx - 6.0F, y + 2.0F, sw + 12.0F, 18.0F);
+    }
+
+    private static float sliderValue(float mx, float x, float w, float min, float max) {
+        float sx = x + 170.0F;
+        float sw = w - 220.0F;
+        float t = MathHelper.clamp((mx - sx) / sw, 0.0F, 1.0F);
+        return min + (max - min) * t;
+    }
+
+    private static boolean bindRowHit(float mx, float my, float x, float y, float w) {
+        float bw = 96.0F;
+        float bx = x + w - bw - 8.0F;
+        return inside(mx, my, bx, y + 5.0F, bw, 20.0F);
     }
 
     boolean handleConfigsPageClick(float mouseX, float mouseY, int button) {
@@ -3424,6 +3570,23 @@ public class ClickGui extends Screen {
     @Override
     public boolean keyPressed(KeyInput input) {
         if (this.closing) {
+            return true;
+        }
+
+        if (selectedCategory == Category.MARKS && !isSearchMode() && markerBindCapture >= 0) {
+            int key = input.comp_4795();
+            if (key == 256) {
+                markerBindCapture = -1;
+                return true;
+            }
+            Markers m = Markers.INSTANCE;
+            if (key == 261 || key == 259) key = -1; // delete/backspace = unbind
+            if (markerBindCapture == 0) m.addMarkerKey = key;
+            else if (markerBindCapture == 1) m.openMiniGuiKey = key;
+            else if (markerBindCapture == 2) m.openMenuKey = key;
+            else if (markerBindCapture == 3) m.removeNearestKey = key;
+            m.save();
+            markerBindCapture = -1;
             return true;
         }
 

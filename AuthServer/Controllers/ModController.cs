@@ -40,7 +40,7 @@ public class ModController : ControllerBase
         }
         if (string.IsNullOrWhiteSpace(downloadUrl))
         {
-            downloadUrl = "https://github.com/sours3s/FluxVisuals/releases/download/v1.2.2/fluxvisuals-1.2.2.jar";
+            downloadUrl = "https://github.com/sours3s/FluxVisuals/releases/download/v1.2.7/fluxvisuals-1.2.7.jar";
         }
 
         // Loader URL
@@ -52,7 +52,7 @@ public class ModController : ControllerBase
         }
         if (string.IsNullOrWhiteSpace(loaderUrl))
         {
-            loaderUrl = "https://github.com/sours3s/FluxVisuals/releases/download/v1.1.8/FluxVisualsLoader.exe";
+            loaderUrl = "https://github.com/sours3s/FluxVisuals/releases/download/v1.1.12/FluxVisualsLoader.exe";
         }
 
         // Отдельный asset для Linux: Windows-exe не подходит для автообновления на Unix.
@@ -65,8 +65,8 @@ public class ModController : ControllerBase
         return Ok(new
         {
             downloadUrl,
-            version = "1.2.2", // маркер версии мода: лоадер по нему определяет, что jar нужно перекачать
-            fileName = "fluxvisuals-1.2.2.jar",
+            version = "1.2.7", // маркер версии мода: лоадер по нему определяет, что jar нужно перекачать
+            fileName = "fluxvisuals-1.2.7.jar",
             loaderDownloadUrl = loaderUrl,
             loaderLinuxDownloadUrl = loaderLinuxUrl,
             loaderLinuxVersion = "1.1.12"

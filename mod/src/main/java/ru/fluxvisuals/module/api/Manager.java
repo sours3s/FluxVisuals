@@ -90,7 +90,6 @@ public class Manager {
       this.module.add(new ru.fluxvisuals.module.impl.visuals.EntityCulling());
 
       this.module.add(new ru.fluxvisuals.module.impl.visuals.MotionBlur());
-      this.module.add(new ru.fluxvisuals.module.impl.visuals.VisualCortex());
       this.module.add(new ru.fluxvisuals.module.impl.utils.HitDelayFix());
       this.module.add(new ru.fluxvisuals.module.impl.utils.AppleSkin());
       this.module.add(new ru.fluxvisuals.module.impl.utils.BetterF3());

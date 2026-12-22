@@ -184,6 +184,18 @@ public final class EspProjection {
       clip[c + 3] = scratch.w;
    }
 
+   public double[] projectPoint(net.minecraft.util.math.Vec3d worldPos) {
+      if (mc.gameRenderer.getCamera() == null) return null;
+      int width = mc.getWindow().getFramebufferWidth();
+      int height = mc.getWindow().getFramebufferHeight();
+      if (!prepareFrame(width, height)) return null;
+      scratch.set(worldPos.x - camX, worldPos.y - camY, worldPos.z - camZ, 1.0);
+      combined.transform(scratch);
+      if (scratch.w <= 0.0001D) return null;
+      project(scratch.x, scratch.y, scratch.w);
+      return new double[]{screenX, screenY};
+   }
+
    private void project(double clipX, double clipY, double w) {
       double invW = 1.0 / w;
       screenX = (viewport[0] + (clipX * invW * 0.5 + 0.5) * viewport[2]) / SCALE;

@@ -45,6 +45,9 @@ public final class ModuleManager {
         if (type == ru.fluxvisuals.ui.fluxgui.module.render.Cooldowns.class) {
             return type.cast(ru.fluxvisuals.ui.fluxgui.module.render.Cooldowns.INSTANCE);
         }
+        if (type == ru.fluxvisuals.ui.fluxgui.module.render.Markers.class) {
+            return type.cast(ru.fluxvisuals.ui.fluxgui.module.render.Markers.INSTANCE);
+        }
         return null;
     }
 
