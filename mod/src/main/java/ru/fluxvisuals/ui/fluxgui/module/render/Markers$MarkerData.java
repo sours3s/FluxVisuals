@@ -1,17 +1,19 @@
 package ru.fluxvisuals.ui.fluxgui.module.render;
 
+import com.google.gson.annotations.SerializedName;
+
 /** Данные одной метки мира для GUI FluxVisuals. */
 public final class Markers$MarkerData {
-    private final String name;
-    private final double x;
-    private final double y;
-    private final double z;
-    private final char iconChar;
-    private final int iconBackgroundColor;
-    private final int textColor;
-    private final int iconColor;
-    private final int iconAlpha;
-    private final int background;
+    @SerializedName("name") private final String name;
+    @SerializedName("x") private final double x;
+    @SerializedName("y") private final double y;
+    @SerializedName("z") private final double z;
+    @SerializedName("iconChar") private final char iconChar;
+    @SerializedName("iconBackgroundColor") private final int iconBackgroundColor;
+    @SerializedName("textColor") private final int textColor;
+    @SerializedName("iconColor") private final int iconColor;
+    @SerializedName("iconAlpha") private final int iconAlpha;
+    @SerializedName("background") private final int background;
 
     public Markers$MarkerData(String name, double x, double y, double z, char iconChar,
                               int iconBackgroundColor, int textColor, int iconColor,
